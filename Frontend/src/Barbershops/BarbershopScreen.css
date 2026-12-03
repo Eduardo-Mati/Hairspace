@@ -6,10 +6,37 @@
 }
 
 .barbershop-screen .screen-header {
+  display: flex;
+  align-items: center;
+  padding: 16px 20px;
   border-bottom-color: var(--color-border);
 }
 
-.barbershop-screen .screen-back-btn:hover,
+.barbershop-screen__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-gold);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.barbershop-screen__back:hover {
+  border-color: var(--color-gold);
+  background: var(--color-surface2);
+}
+
+.barbershop-screen__back:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
 .barbershop-service__heading span,
 .barbershop-screen__eyebrow {
   color: var(--color-gold);
@@ -33,7 +60,7 @@
   text-transform: uppercase;
 }
 
-.barbershop-screen__intro h2 {
+.barbershop-screen__intro h1 {
   margin-top: 8px;
   color: var(--color-text);
   font-family: var(--font-display);

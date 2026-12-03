@@ -257,8 +257,11 @@ export function BookingScreen() {
             className="booking__input"
             type="tel"
             value={phone}
-            onChange={e => setPhone(e.target.value)}
-            placeholder="(11) 9 0000-0000"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            maxLength={11}
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
+            placeholder="Somente números, até 11 dígitos"
           />
         </div>
 

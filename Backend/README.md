@@ -53,7 +53,7 @@ de confirmar que a URL da sessão aponta para localhost e para
 | GET | `/portfolio` | não | Lista as fotos do portfólio global |
 | GET | `/products` | não | Lista os produtos globais ativos |
 | GET | `/bookings/available?barbershop_id=&date=AAAA-MM-DD` | não | Retorna grade, horários livres e ocupados da barbearia |
-| POST | `/bookings` | não | Cria reserva com `barbershop_id` e `service_id` |
+| POST | `/bookings` | não | Cria reserva com `barbershop_id` e `service_id`; telefone aceita no máximo 11 dígitos |
 | GET | `/bookings/:id?code=...` | não | Consulta reserva, barbearia, serviço e cores pelo código |
 | POST | `/auth/login` | não | Login; retorna JWT com `id` e `role` |
 | GET | `/admin/barbershop` | admin | Consulta a barbearia vinculada ao usuário autenticado |

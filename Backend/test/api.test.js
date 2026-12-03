@@ -281,6 +281,28 @@ test("booking rejects a service owned by another barbershop", async () => {
   assert.equal(rows[0].count, 0);
 });
 
+test("booking rejects a phone number longer than 11 digits", async () => {
+  const result = await request("/bookings", {
+    method: "POST",
+    body: {
+      barbershop_id: fixture.shopA.id,
+      service_id: fixture.serviceA.id,
+      name: "Telefone longo",
+      phone: "119999900001",
+      date: testDate,
+      time: "10h",
+      location: "barbershop",
+    },
+  });
+
+  assert.equal(result.response.status, 400);
+  const { rows } = await pool.query(
+    "SELECT count(*)::int AS count FROM bookings WHERE client_name = $1",
+    ["Telefone longo"]
+  );
+  assert.equal(rows[0].count, 0);
+});
+
 test("valid booking is persisted and duplicate shop/date/time is rejected", async () => {
   const body = {
     barbershop_id: fixture.shopA.id,

@@ -102,6 +102,7 @@ O usuário criado pelo seed deve ser usado somente em desenvolvimento. Não reut
 | TC-028 | Serviço de outra barbearia | Criar reserva com `barbershop_id` de A e `service_id` de B | HTTP 400; nenhuma reserva é inserida. |
 | TC-029 | Alteração autorizada de status | Admin altera uma reserva da própria barbearia por `PATCH /admin/bookings/:id/status` | HTTP 200; status atualizado e persistido no banco. |
 | TC-030 | Reserva multi-barbearia e duplicidade | Criar reserva válida com barbearia/serviço correspondentes e repetir a mesma data e horário | Primeira chamada HTTP 201; repetição HTTP 409; a reserva mantém a associação correta. |
+| TC-031 | Telefone acima do limite | Enviar mais de 11 dígitos no telefone ao criar uma reserva | HTTP 400; nenhuma reserva é inserida. O formulário aceita até 11 dígitos e remove caracteres não numéricos. |
 
 ## 5. Checks automatizados
 
@@ -145,6 +146,7 @@ Para cada execução, registrar data, ambiente, commit, executor, caso, status, 
 |---|---|---|---|---|---|
 | 2026-11-16 | Desenvolvimento local | Checks estáticos e health check | Passou | Lint, build, sintaxe, audit e `/health` | Registro histórico anterior à suíte automatizada. |
 | 2026-11-26 | Windows, commit `bfe2aa4` | TC-023 a TC-030 e checks automatizados | Aprovado | `npm test`: 6/6; `db:reset`; lint, build, `node --check` e audits sem vulnerabilidades altas | PostgreSQL 17 temporário, local e UTF-8; cluster e dados descartáveis removidos. Teste detectou e corrigiu resposta desatualizada no PATCH de status. |
+| 2026-12-03 | Windows, worktree local | TC-031 e checks de regressão | Aprovado | `npm test`: 7/7; lint, build e `node --check` passaram | PostgreSQL 17 temporário localhost/hairspace_test UTF-8; cluster descartável removido. |
 
 **Status sugeridos:** Não executado, Aprovado, Reprovado, Bloqueado ou Não aplicável.
 
