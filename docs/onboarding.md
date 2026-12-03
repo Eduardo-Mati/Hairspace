@@ -26,6 +26,12 @@
 4. Em outro terminal, execute `Push-Location Frontend; npm install; npm run dev`.
 5. Abra o endereço exibido pelo Vite. A API responde em `/health`.
 
+## Deploy do frontend na Vercel
+
+Configure o diretório raiz do projeto Vercel como `Frontend`. O arquivo
+`Frontend/vercel.json` reescreve rotas da aplicação para o documento principal,
+permitindo abrir ou atualizar diretamente telas internas do React Router.
+
 ## Verificação sem banco
 
 O lint/build do frontend e `node --check` do backend não conectam no

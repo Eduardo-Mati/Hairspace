@@ -60,8 +60,8 @@ O usuário criado pelo seed deve ser usado somente em desenvolvimento. Não reut
 | TC-001 | Health check | `GET /health` | HTTP 200 e status `ok`. |
 | TC-002 | Listar serviços | `GET /services` | HTTP 200; somente serviços ativos são retornados. |
 | TC-003 | Listar portfólio | `GET /portfolio` | HTTP 200; resposta é uma lista de fotos. |
-| TC-004 | Listar produtos | `GET /products` | HTTP 200; somente produtos ativos são retornados. |
-| TC-005 | Navegação do frontend | Abrir o mapa, selecionar uma barbearia e um serviço; acessar portfólio ou produtos | Cada tela renderiza sem erro e permite voltar ao mapa. |
+| TC-004 | Listar produtos por barbearia | `GET /products?barbershop_id=:id` para uma barbearia ativa | HTTP 200; somente produtos ativos associados à barbearia são retornados. |
+| TC-005 | Navegação do frontend | Abrir o mapa, selecionar uma barbearia e acessar seus serviços e produtos; acessar o portfólio global | Cada tela renderiza sem erro; catálogo de produtos tem botão para voltar à barbearia. |
 
 ### 4.2 Disponibilidade e criação de agendamento
 
@@ -103,6 +103,7 @@ O usuário criado pelo seed deve ser usado somente em desenvolvimento. Não reut
 | TC-029 | Alteração autorizada de status | Admin altera uma reserva da própria barbearia por `PATCH /admin/bookings/:id/status` | HTTP 200; status atualizado e persistido no banco. |
 | TC-030 | Reserva multi-barbearia e duplicidade | Criar reserva válida com barbearia/serviço correspondentes e repetir a mesma data e horário | Primeira chamada HTTP 201; repetição HTTP 409; a reserva mantém a associação correta. |
 | TC-031 | Telefone acima do limite | Enviar mais de 11 dígitos no telefone ao criar uma reserva | HTTP 400; nenhuma reserva é inserida. O formulário aceita até 11 dígitos e remove caracteres não numéricos. |
+| TC-032 | Isolamento de produtos | Consultar produtos das barbearias A e B, omitir `barbershop_id` e informar ID inexistente | Cada consulta retorna apenas os produtos da unidade indicada; sem ID retorna HTTP 400 e barbearia inexistente HTTP 404. |
 
 ## 5. Checks automatizados
 
@@ -129,7 +130,7 @@ Os comandos acima devem ser conferidos com os scripts e a estrutura reais dos di
 
 | Requisito observado | Casos |
 |---|---|
-| Catálogo público | TC-002 a TC-005 |
+| Catálogo público | TC-002 a TC-005 e TC-032 |
 | Disponibilidade de agenda | TC-006 e TC-007 |
 | Criação e regras de reserva | TC-008 a TC-016 |
 | Confirmação protegida por código | TC-017 a TC-019 |
@@ -147,6 +148,7 @@ Para cada execução, registrar data, ambiente, commit, executor, caso, status, 
 | 2026-11-16 | Desenvolvimento local | Checks estáticos e health check | Passou | Lint, build, sintaxe, audit e `/health` | Registro histórico anterior à suíte automatizada. |
 | 2026-11-26 | Windows, commit `bfe2aa4` | TC-023 a TC-030 e checks automatizados | Aprovado | `npm test`: 6/6; `db:reset`; lint, build, `node --check` e audits sem vulnerabilidades altas | PostgreSQL 17 temporário, local e UTF-8; cluster e dados descartáveis removidos. Teste detectou e corrigiu resposta desatualizada no PATCH de status. |
 | 2026-12-03 | Windows, worktree local | TC-031 e checks de regressão | Aprovado | `npm test`: 7/7; lint, build e `node --check` passaram | PostgreSQL 17 temporário localhost/hairspace_test UTF-8; cluster descartável removido. |
+| 2026-12-03 | Windows, branch `etapa-6-produtos-por-barbearia` | TC-004 e TC-032 | Aprovado | `npm test`: 8/8; seed: 20 produtos/5 barbearias; migração legada verificada duas vezes; lint, build e `node --check` passaram | PostgreSQL 17 temporário localhost/UTF-8; dados e clusters descartáveis removidos. |
 
 **Status sugeridos:** Não executado, Aprovado, Reprovado, Bloqueado ou Não aplicável.
 

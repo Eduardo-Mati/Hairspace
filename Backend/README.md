@@ -51,7 +51,7 @@ de confirmar que a URL da sessão aponta para localhost e para
 | GET | `/barbershops/:id` | não | Detalha a barbearia ativa e seus serviços ativos |
 | GET | `/services` | não | Lista serviços ativos de barbearias ativas |
 | GET | `/portfolio` | não | Lista as fotos do portfólio global |
-| GET | `/products` | não | Lista os produtos globais ativos |
+| GET | `/products?barbershop_id=:id` | não | Lista produtos ativos da barbearia indicada |
 | GET | `/bookings/available?barbershop_id=&date=AAAA-MM-DD` | não | Retorna grade, horários livres e ocupados da barbearia |
 | POST | `/bookings` | não | Cria reserva com `barbershop_id` e `service_id`; telefone aceita no máximo 11 dígitos |
 | GET | `/bookings/:id?code=...` | não | Consulta reserva, barbearia, serviço e cores pelo código |
@@ -64,6 +64,11 @@ de confirmar que a URL da sessão aponta para localhost e para
 As rotas administrativas exigem `Authorization: Bearer <token>`. Ausência ou
 invalidade do token responde 401; papel diferente de `admin` responde 403.
 Reservas de outra barbearia em uma alteração administrativa respondem 404.
+
+Em bancos já existentes, aplique `npm run db:migrate:products` para vincular
+os produtos globais atuais a cada barbearia ativa antes de publicar a nova API.
+A migração preserva cada registro e cria uma cópia por barbearia ativa. Faça
+backup e confira o destino da conexão antes de executar a migração.
 
 ### Credenciais do seed — desenvolvimento somente
 

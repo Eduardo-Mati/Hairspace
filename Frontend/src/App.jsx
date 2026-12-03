@@ -37,7 +37,8 @@ export default function App() {
           <Route path="/services"     element={<Navigate to="/" replace />} />
           <Route path="/booking"      element={<Navigate to="/" replace />} />
           <Route path="/portfolio"    element={<PortfolioScreen />} />
-          <Route path="/products"     element={<ProductsScreen />} />
+          <Route path="/barbershops/:barbershopId/products" element={<ProductsScreen />} />
+          <Route path="/products"     element={<Navigate to="/" replace />} />
           <Route path="/confirmation" element={<ConfirmationScreen />} />
         </Routes>
       </BrowserRouter>

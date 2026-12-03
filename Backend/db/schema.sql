@@ -45,6 +45,7 @@ CREATE TABLE portfolio_photos (
 
 CREATE TABLE products (
   id SERIAL PRIMARY KEY,
+  barbershop_id INTEGER NOT NULL REFERENCES barbershops(id),
   image_url TEXT NOT NULL,
   name VARCHAR(120) NOT NULL,
   brand VARCHAR(80),
@@ -74,6 +75,8 @@ CREATE TABLE bookings (
 CREATE INDEX idx_barbershops_active ON barbershops (active);
 CREATE INDEX idx_services_barbershop_active
   ON services (barbershop_id, active);
+CREATE INDEX idx_products_barbershop_active
+  ON products (barbershop_id, active);
 CREATE INDEX idx_bookings_barbershop_date
   ON bookings (barbershop_id, booking_date);
 CREATE INDEX idx_bookings_date ON bookings (booking_date);

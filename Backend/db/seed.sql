@@ -63,12 +63,31 @@ ON CONFLICT (barbershop_id, name) DO UPDATE SET
   duration_minutes = EXCLUDED.duration_minutes,
   active = true;
 
-INSERT INTO products (image_url, name, brand, price_cents) VALUES
-  ('https://images.unsplash.com/photo-1587909209111-5097ee578ec3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400', 'Pomada Modeladora Matte', 'Hairspace', 4800),
-  ('https://images.unsplash.com/photo-1647140656295-61486627df99?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400', 'Kit Barba Completo', 'Apothecary 87', 12000),
-  ('https://images.unsplash.com/photo-1590159763121-7c9fd312190d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400', 'Pente de Madeira', 'Classic Tools', 3500),
-  ('https://images.unsplash.com/photo-1647140655311-b36dc374a95a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400', 'Óleo de Barba Premium', 'Hairspace', 6500)
-ON CONFLICT DO NOTHING;
+INSERT INTO products (barbershop_id, image_url, name, brand, price_cents)
+SELECT shop.id, product.image_url, product.name, product.brand, product.price_cents
+FROM barbershops shop
+JOIN users owner ON owner.id = shop.owner_id
+CROSS JOIN (
+  VALUES
+    ('https://images.unsplash.com/photo-1587909209111-5097ee578ec3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400', 'Pomada Modeladora Matte', 'Hairspace', 4800),
+    ('https://images.unsplash.com/photo-1647140656295-61486627df99?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400', 'Kit Barba Completo', 'Apothecary 87', 12000),
+    ('https://images.unsplash.com/photo-1590159763121-7c9fd312190d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400', 'Pente de Madeira', 'Classic Tools', 3500),
+    ('https://images.unsplash.com/photo-1647140655311-b36dc374a95a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400', 'Óleo de Barba Premium', 'Hairspace', 6500)
+) AS product(image_url, name, brand, price_cents)
+WHERE shop.active = true
+  AND owner.email IN (
+    'admin.horizonte@hairspace.test',
+    'admin.navalha@hairspace.test',
+    'admin.pontoecorte@hairspace.test',
+    'admin.casa@hairspace.test',
+    'admin.oficina@hairspace.test'
+  )
+  AND NOT EXISTS (
+    SELECT 1
+    FROM products existing
+    WHERE existing.barbershop_id = shop.id
+      AND existing.name = product.name
+  );
 
 INSERT INTO portfolio_photos (image_url, label, sort_order) VALUES
   ('https://images.unsplash.com/photo-1593702275687-f8b402bf1fb5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=600', 'Fade degradê', 1),
