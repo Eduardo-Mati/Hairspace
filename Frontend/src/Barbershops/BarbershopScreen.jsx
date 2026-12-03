@@ -59,6 +59,13 @@ export function BarbershopScreen() {
               <span className="barbershop-screen__eyebrow">Hairspace · Curitiba</span>
               <h1>{barbershop.name}</h1>
               <p><MapPin size={15} />{barbershop.address}</p>
+              <button
+                className="barbershop-screen__products"
+                type="button"
+                onClick={() => navigate(`/barbershops/${barbershop.id}/products`)}
+              >
+                Ver produtos
+              </button>
             </div>
 
             <div className="barbershop-screen__services">

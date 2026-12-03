@@ -98,6 +98,16 @@ async function insertService(barbershopId, name) {
   return rows[0];
 }
 
+async function insertProduct(barbershopId, name, active = true) {
+  const { rows } = await pool.query(
+    `INSERT INTO products (barbershop_id, image_url, name, brand, price_cents, active)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING id, barbershop_id, name`,
+    [barbershopId, "https://example.test/product.jpg", name, "Marca de teste", 1000, active]
+  );
+  return rows[0];
+}
+
 async function insertBooking(barbershopId, serviceId, name, time, confirmationCode) {
   const { rows } = await pool.query(
     `INSERT INTO bookings (
@@ -154,6 +164,9 @@ beforeEach(async () => {
   const shopB = await insertBarbershop(adminB.id, "Barbearia B", "#445566");
   const serviceA = await insertService(shopA.id, "Serviço A");
   const serviceB = await insertService(shopB.id, "Serviço B");
+  const productA = await insertProduct(shopA.id, "Produto A");
+  await insertProduct(shopA.id, "Produto inativo", false);
+  const productB = await insertProduct(shopB.id, "Produto B");
   const bookingA = await insertBooking(shopA.id, serviceA.id, "Cliente da A", "09h", "test-a");
   const bookingB = await insertBooking(shopB.id, serviceB.id, "Cliente da B", "09h", "test-b");
 
@@ -165,6 +178,8 @@ beforeEach(async () => {
     shopB,
     serviceA,
     serviceB,
+    productA,
+    productB,
     bookingA,
     bookingB,
   };
@@ -301,6 +316,27 @@ test("booking rejects a phone number longer than 11 digits", async () => {
     ["Telefone longo"]
   );
   assert.equal(rows[0].count, 0);
+});
+
+test("products endpoint requires a barbershop and isolates its active catalog", async () => {
+  const missingId = await request("/products");
+  assert.equal(missingId.response.status, 400);
+
+  const invalidId = await request("/products?barbershop_id=invalid");
+  assert.equal(invalidId.response.status, 400);
+
+  const unknownShop = await request("/products?barbershop_id=999999");
+  assert.equal(unknownShop.response.status, 404);
+
+  const shopAProducts = await request(`/products?barbershop_id=${fixture.shopA.id}`);
+  assert.equal(shopAProducts.response.status, 200);
+  assert.deepEqual(shopAProducts.data.map((product) => product.id), [fixture.productA.id]);
+  assert.equal(shopAProducts.data[0].barbershop_id, fixture.shopA.id);
+
+  const shopBProducts = await request(`/products?barbershop_id=${fixture.shopB.id}`);
+  assert.equal(shopBProducts.response.status, 200);
+  assert.deepEqual(shopBProducts.data.map((product) => product.id), [fixture.productB.id]);
+  assert.equal(shopBProducts.data[0].barbershop_id, fixture.shopB.id);
 });
 
 test("valid booking is persisted and duplicate shop/date/time is rejected", async () => {

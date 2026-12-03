@@ -46,7 +46,10 @@ export const api = {
   getBarbershop: (id) => request(`/barbershops/${encodeURIComponent(id)}`),
   getServices: () => request('/services'),
   getPortfolio: () => request('/portfolio'),
-  getProducts: () => request('/products'),
+  getProducts: (barbershopId) => {
+    const query = new URLSearchParams({ barbershop_id: String(barbershopId) });
+    return request(`/products?${query}`);
+  },
 
   getAvailableSlots: (barbershopId, date) => {
     const query = new URLSearchParams({

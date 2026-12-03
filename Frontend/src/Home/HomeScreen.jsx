@@ -74,7 +74,6 @@ export function HomeScreen() {
         </div>
         <nav className="map-screen__nav" aria-label="Navegação principal">
           <button type="button" onClick={() => navigate('/portfolio')}>Portfólio</button>
-          <button type="button" onClick={() => navigate('/products')}>Produtos</button>
           <button type="button" onClick={() => navigate('/login')}>Admin</button>
         </nav>
       </header>

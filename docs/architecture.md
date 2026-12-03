@@ -21,7 +21,8 @@ controllers e concentra SQL nos models.
 - `src/app.js` monta o Express e os routers; `index.js` inicia o servidor HTTP.
 - `db/schema.sql` e `db/seed.sql` são a fonte do schema e dos dados locais.
 - Cada barbearia tem um admin; serviços e reservas pertencem a uma barbearia,
-  enquanto produtos e fotos do portfólio continuam globais.
+  assim como os produtos ativos do catálogo. As fotos do portfólio continuam
+  globais.
 - O banco restringe a reserva por barbearia/data/horário e garante que o
   serviço da reserva pertença à mesma barbearia.
 - As rotas administrativas resolvem a barbearia pelo `id` do usuário no JWT e
