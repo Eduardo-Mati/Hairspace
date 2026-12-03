@@ -38,19 +38,14 @@ export function BarbershopScreen() {
     <main className="barbershop-screen" style={theme}>
       <header className="screen-header">
         <button
-          className="screen-back-btn"
+          className="barbershop-screen__back"
           type="button"
           aria-label="Voltar ao mapa"
           onClick={() => navigate('/')}
         >
-          <ArrowLeft size={22} />
+          <ArrowLeft size={18} aria-hidden="true" />
+          <span>Voltar</span>
         </button>
-        <div>
-          <h1 className="screen-header__title">
-            {barbershop?.name || 'Barbearia'}
-          </h1>
-          <p className="screen-header__sub">Serviços disponíveis</p>
-        </div>
       </header>
 
       <section className="barbershop-screen__body">
@@ -62,7 +57,7 @@ export function BarbershopScreen() {
           <>
             <div className="barbershop-screen__intro">
               <span className="barbershop-screen__eyebrow">Hairspace · Curitiba</span>
-              <h2>{barbershop.name}</h2>
+              <h1>{barbershop.name}</h1>
               <p><MapPin size={15} />{barbershop.address}</p>
             </div>
 

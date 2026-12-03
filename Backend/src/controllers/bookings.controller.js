@@ -56,6 +56,10 @@ export async function postBooking(req, res, next) {
       });
     }
 
+    if (phone.replace(/\D/g, "").length > 11) {
+      return res.status(400).json({ message: "O telefone deve ter no máximo 11 dígitos." });
+    }
+
     const parsedDate = parseDate(date);
     if (!parsedDate) {
       return res.status(400).json({ message: "Data inválida. Use o formato AAAA-MM-DD." });
