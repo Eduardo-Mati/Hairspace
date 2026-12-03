@@ -205,12 +205,7 @@ export function BookingScreen() {
         >
           <ArrowLeft size={22} />
         </button>
-        <div>
-          <h1 className="screen-header__title">Agendar</h1>
-          <p className="screen-header__sub">
-            {barbershop?.name || 'Solicite seu horário'}
-          </p>
-        </div>
+        <h1 className="screen-header__title">Agendar</h1>
       </header>
 
       {barbershopLoading && <p className="screen-state">Carregando barbearia...</p>}
