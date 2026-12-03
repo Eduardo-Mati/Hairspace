@@ -198,14 +198,14 @@ export function BookingScreen() {
     <div className="booking barbershop-theme" style={theme}>
       <header className="screen-header">
         <button
-          className="screen-back-btn"
+          className="booking__back"
           type="button"
           aria-label="Voltar à barbearia"
           onClick={() => navigate(`/barbershops/${barbershopId}`)}
         >
-          <ArrowLeft size={22} />
+          <ArrowLeft size={18} aria-hidden="true" />
+          <span>Voltar</span>
         </button>
-        <h1 className="screen-header__title">Agendar</h1>
       </header>
 
       {barbershopLoading && <p className="screen-state">Carregando barbearia...</p>}

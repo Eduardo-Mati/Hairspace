@@ -6,6 +6,31 @@
   flex-direction: column;
 }
 
+.booking__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-gold);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.booking__back:hover {
+  border-color: var(--color-gold);
+  background: var(--color-surface2);
+}
+
+.booking__back:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
 .booking__context {
   padding: 18px 20px 0;
   color: var(--color-muted);
