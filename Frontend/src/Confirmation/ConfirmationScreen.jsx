@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { api } from '../lib/api';
 import { getBarbershopTheme } from '../lib/barbershopTheme';
+import { formatPrice } from '../lib/format';
 import './ConfirmationScreen.css';
 
 const MONTH_NAMES_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -74,6 +75,9 @@ export function ConfirmationScreen() {
   const isPending   = status === 'pending';
   const isConfirmed = status === 'confirmed';
   const isRejected  = status === 'rejected';
+  const isRescheduleProposed = status === 'reschedule_proposed';
+  const isCancelled = status === 'cancelled';
+  const isCompleted = status === 'completed';
   const theme = getBarbershopTheme(booking);
 
   return (
@@ -81,9 +85,9 @@ export function ConfirmationScreen() {
       <div className="confirmation__body">
         {/* Ícone de status */}
         <div className={`confirmation__icon confirmation__icon--${status}`}>
-          {isPending   && <Clock size={36} />}
-          {isConfirmed && <CheckCircle2 size={36} />}
-          {isRejected  && <AlertTriangle size={36} />}
+          {(isPending || isRescheduleProposed) && <Clock size={36} />}
+          {(isConfirmed || isCompleted) && <CheckCircle2 size={36} />}
+          {(isRejected || isCancelled) && <AlertTriangle size={36} />}
         </div>
 
         {/* Título e subtítulo */}
@@ -112,6 +116,30 @@ export function ConfirmationScreen() {
               </p>
             </>
           )}
+          {isRescheduleProposed && (
+            <>
+              <h2 className="confirmation__title">Remarcação proposta</h2>
+              <p className="confirmation__subtitle confirmation__subtitle--pending">
+                Consulte seus agendamentos para responder à nova data e horário.
+              </p>
+            </>
+          )}
+          {isCancelled && (
+            <>
+              <h2 className="confirmation__title">Agendamento cancelado</h2>
+              <p className="confirmation__subtitle confirmation__subtitle--rejected">
+                O cancelamento foi registrado.
+              </p>
+            </>
+          )}
+          {isCompleted && (
+            <>
+              <h2 className="confirmation__title">Atendimento concluído</h2>
+              <p className="confirmation__subtitle confirmation__subtitle--confirmed">
+                Obrigado por escolher a Hairspace.
+              </p>
+            </>
+          )}
         </div>
 
         {/* Card de resumo */}
@@ -119,26 +147,53 @@ export function ConfirmationScreen() {
           <div className="confirmation__card-header">
             <span className="confirmation__card-title">Resumo</span>
             <span className={`status-badge status-badge--${status}`}>
-              {isPending ? 'Aguardando' : isConfirmed ? 'Confirmado' : 'Recusado'}
+              {({
+                pending: 'Aguardando',
+                confirmed: 'Confirmado',
+                rejected: 'Recusado',
+                reschedule_proposed: 'Remarcação proposta',
+                cancelled: 'Cancelado',
+                completed: 'Concluído',
+              })[status] || status}
             </span>
           </div>
           <div className="confirmation__card-body">
             <Row label="Barbearia" value={booking.barbershop_name} />
             <Row label="Serviço"   value={booking.service_name} />
+            <Row label="Profissional" value={booking.professional_name || 'A definir'} />
             <Row label="Nome"     value={booking.client_name} />
             <Row label="Data"     value={formatDate(booking.booking_date)} />
             <Row label="Horário"  value={booking.booking_time} />
             <Row label="Local"    value={LOCATION_LABELS[booking.location] || '—'} />
             <Row label="WhatsApp" value={booking.client_phone} />
+            {booking.price_cents_snapshot !== null && (
+              <Row label="Preço do serviço" value={formatPrice(booking.price_cents_snapshot)} />
+            )}
+            {booking.home_fee_cents > 0 && (
+              <Row label="Deslocamento" value={formatPrice(booking.home_fee_cents)} />
+            )}
+            {isRescheduleProposed && (
+              <Row
+                label="Nova proposta"
+                value={`${formatDate(booking.proposed_booking_date)} às ${booking.proposed_booking_time}`}
+              />
+            )}
           </div>
         </div>
       </div>
 
       <div className="confirmation__bottom">
-        <PrimaryButton fullWidth onClick={() => navigate('/')}>
-          <Home size={16} />
-          Voltar para o início
-        </PrimaryButton>
+        {booking.client_user_id ? (
+          <PrimaryButton fullWidth onClick={() => navigate('/client/bookings')}>
+            <Home size={16} />
+            Ver meus agendamentos
+          </PrimaryButton>
+        ) : (
+          <PrimaryButton fullWidth onClick={() => navigate('/')}>
+            <Home size={16} />
+            Voltar para o início
+          </PrimaryButton>
+        )}
       </div>
     </div>
   );

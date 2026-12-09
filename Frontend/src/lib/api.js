@@ -3,6 +3,16 @@ import {
   clearAdminSession,
   readAdminSession,
 } from './adminSession';
+import {
+  CLIENT_SESSION_EXPIRED_EVENT,
+  clearClientSession,
+  readClientSession,
+} from './clientSession';
+import {
+  clearProfessionalSession,
+  PROFESSIONAL_SESSION_EXPIRED_EVENT,
+  readProfessionalSession,
+} from './professionalSession';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -11,10 +21,26 @@ async function request(path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...fetchOptions.headers };
 
   if (auth) {
-    const session = readAdminSession();
+    const isClient = auth === 'client';
+    const isProfessional = auth === 'professional';
+    const session = isClient
+      ? readClientSession()
+      : isProfessional ? readProfessionalSession() : readAdminSession();
     if (!session) {
-      window.dispatchEvent(new Event(ADMIN_SESSION_EXPIRED_EVENT));
-      const error = new Error('Sua sessão administrativa expirou. Entre novamente.');
+      window.dispatchEvent(new Event(
+        isClient
+          ? CLIENT_SESSION_EXPIRED_EVENT
+          : isProfessional
+            ? PROFESSIONAL_SESSION_EXPIRED_EVENT
+            : ADMIN_SESSION_EXPIRED_EVENT,
+      ));
+      const error = new Error(
+        isClient
+          ? 'Sua sessão de cliente expirou. Entre novamente.'
+          : isProfessional
+            ? 'Sua sessão profissional expirou. Entre novamente.'
+            : 'Sua sessão administrativa expirou. Entre novamente.',
+      );
       error.status = 401;
       throw error;
     }
@@ -26,8 +52,18 @@ async function request(path, options = {}) {
   const data = await res.json().catch(() => null);
 
   if (auth && res.status === 401) {
-    clearAdminSession();
-    window.dispatchEvent(new Event(ADMIN_SESSION_EXPIRED_EVENT));
+    const isClient = auth === 'client';
+    const isProfessional = auth === 'professional';
+    if (isClient) clearClientSession();
+    else if (isProfessional) clearProfessionalSession();
+    else clearAdminSession();
+    window.dispatchEvent(new Event(
+      isClient
+        ? CLIENT_SESSION_EXPIRED_EVENT
+        : isProfessional
+          ? PROFESSIONAL_SESSION_EXPIRED_EVENT
+          : ADMIN_SESSION_EXPIRED_EVENT,
+    ));
   }
 
   if (!res.ok) {
@@ -42,6 +78,9 @@ async function request(path, options = {}) {
 export const api = {
   login: (credentials) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify(credentials) }),
+  registerClient: (credentials) =>
+    request('/auth/register', { method: 'POST', body: JSON.stringify(credentials) }),
+  getCurrentUser: () => request('/auth/me', { auth: 'client' }),
   getBarbershops: () => request('/barbershops'),
   getBarbershop: (id) => request(`/barbershops/${encodeURIComponent(id)}`),
   getServices: () => request('/services'),
@@ -51,16 +90,41 @@ export const api = {
     return request(`/products?${query}`);
   },
 
-  getAvailableSlots: (barbershopId, date) => {
+  getBarbershopProfessionals: (barbershopId, serviceId) => {
+    const query = new URLSearchParams({ service_id: String(serviceId) });
+    return request(`/barbershops/${encodeURIComponent(barbershopId)}/professionals?${query}`);
+  },
+  getAvailableSlots: (barbershopId, serviceId, professionalId, date) => {
     const query = new URLSearchParams({
       barbershop_id: String(barbershopId),
+      service_id: String(serviceId),
+      professional_id: String(professionalId),
       date,
     });
     return request(`/bookings/available?${query}`);
   },
+  estimateHomeService: (barbershopId, address) => request('/bookings/home-estimate', {
+    method: 'POST',
+    body: JSON.stringify({ barbershop_id: barbershopId, address }),
+    auth: 'client',
+  }),
   createBooking: (booking) =>
-    request('/bookings', { method: 'POST', body: JSON.stringify(booking) }),
+    request('/bookings', {
+      method: 'POST',
+      body: JSON.stringify(booking),
+      auth: 'client',
+    }),
   getBooking: (id, code) => request(`/bookings/${id}?code=${encodeURIComponent(code)}`),
+  getClientBookings: () => request('/bookings/mine', { auth: 'client' }),
+  cancelClientBooking: (id) => request(`/bookings/${id}/cancel`, {
+    method: 'PATCH',
+    auth: 'client',
+  }),
+  respondToReschedule: (id, accept) => request(`/bookings/${id}/reschedule-response`, {
+    method: 'POST',
+    body: JSON.stringify({ accept }),
+    auth: 'client',
+  }),
   getAdminBarbershop: () => request('/admin/barbershop', { auth: true }),
   updateAdminBarbershop: (barbershop) => request('/admin/barbershop', {
     method: 'PATCH',
@@ -71,9 +135,39 @@ export const api = {
     const query = new URLSearchParams({ date });
     return request(`/admin/bookings?${query}`, { auth: true });
   },
-  updateAdminBookingStatus: (id, status) => request(`/admin/bookings/${id}/status`, {
+  getAdminBookingsForMonth: (month) => {
+    const query = new URLSearchParams({ month });
+    return request(`/admin/bookings?${query}`, { auth: true });
+  },
+  updateAdminBookingStatus: (id, status, proposal = {}) => request(`/admin/bookings/${id}/status`, {
     method: 'PATCH',
-    body: JSON.stringify({ status }),
+    body: JSON.stringify({ status, ...proposal }),
     auth: true,
   }),
+  getAdminProfessionals: () => request('/admin/professionals', { auth: true }),
+  createAdminProfessional: (professional) => request('/admin/professionals', {
+    method: 'POST',
+    body: JSON.stringify(professional),
+    auth: true,
+  }),
+  getProfessionalBookings: (month) => {
+    const query = new URLSearchParams({ month });
+    return request(`/professional/bookings?${query}`, { auth: 'professional' });
+  },
+  getProfessionalEarnings: (month) => {
+    const query = new URLSearchParams({ month });
+    return request(`/professional/earnings?${query}`, { auth: 'professional' });
+  },
+  updateProfessionalBooking: (id, status, proposal = {}) => request(
+    `/professional/bookings/${id}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ status, ...proposal }),
+      auth: 'professional',
+    },
+  ),
+  getAdminEarnings: (month) => {
+    const query = new URLSearchParams({ month });
+    return request(`/admin/earnings?${query}`, { auth: true });
+  },
 };

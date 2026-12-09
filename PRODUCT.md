@@ -11,13 +11,17 @@ há contas de profissionais e uma gerência geral provisionada de forma privada.
 
 1. Escolher uma unidade no mapa e consultar seus serviços e produtos; as fotos
    de portfólio existentes continuam preservadas.
-2. O fluxo de agendamento atual ainda registra nome e telefone sem associar uma
-   conta; a integração com contas e profissionais será feita nas próximas
-   fases.
-3. A API permite cadastrar clientes e autenticar clientes/profissionais por
+2. O cliente cria conta com telefone e senha, escolhe serviço, profissional,
+   data e horário disponíveis e acompanha o estado da reserva na própria conta.
+3. Para atendimento domiciliar, informa o endereço e recebe uma estimativa de
+   rota e taxa; o endereço é enviado ao OpenRouteService para o cálculo.
+4. O admin cria profissionais, associa serviços e configura expediente e
+   pausas; clientes e profissionais acompanham mudanças de estado e propostas
+   de remarcação.
+5. A API permite cadastrar clientes e autenticar clientes/profissionais por
    telefone e senha. Admins e gerência geral autenticam por e-mail e senha; a
-   integração dessas contas à interface será feita nas próximas fases.
-4. Admins continuam limitados à própria unidade. Profissionais são associados
+   interface inclui áreas próprias para clientes, profissionais e admins.
+6. Admins continuam limitados à própria unidade. Profissionais são associados
    a uma unidade, serviços e horários; gerentes gerais são provisionados por
    comando privado, sem cadastro público.
 
@@ -31,6 +35,10 @@ há contas de profissionais e uma gerência geral provisionada de forma privada.
   também é opcional para clientes e profissionais.
 - Reservas e fotos existentes não recebem vínculos de cliente/profissional
   inferidos durante a migration.
+- Reservas novas guardam snapshots de preço e duração; a taxa de deslocamento
+  domiciliar é separada e excluída dos ganhos profissionais.
+- A disponibilidade é calculada no backend em passos de 30 minutos, a partir
+  de expediente, pausas, indisponibilidades, duração e reservas existentes.
 - Unidades podem ficar temporariamente sem admin enquanto a gerência geral
   conclui a atribuição.
 - O banco impede reservas duplicadas para a mesma data e horário.

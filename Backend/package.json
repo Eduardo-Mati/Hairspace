@@ -12,6 +12,7 @@
     "db:seed": "node src/config/runSql.js db/seed.sql",
     "db:migrate:products": "node src/config/runSql.js db/migrations/001_products_per_barbershop.sql",
     "db:migrate:domain": "node src/config/runSql.js db/migrations/002_domain_accounts_professionals.sql",
+    "db:migrate:scheduling": "node src/config/runSql.js db/migrations/003_scheduling_and_booking_lifecycle.sql",
     "db:create-manager": "node src/config/createManager.js",
     "db:reset": "node src/config/resetDb.js"
   },

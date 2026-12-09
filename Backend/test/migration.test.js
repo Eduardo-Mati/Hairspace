@@ -11,6 +11,10 @@ const migration = readFileSync(
   new URL("../db/migrations/002_domain_accounts_professionals.sql", import.meta.url),
   "utf8"
 );
+const schedulingMigration = readFileSync(
+  new URL("../db/migrations/003_scheduling_and_booking_lifecycle.sql", import.meta.url),
+  "utf8"
+);
 const schemaName = `domain_migration_test_${randomUUID().replace(/-/g, "")}`;
 
 after(async () => {
@@ -113,13 +117,17 @@ test("domain migration is repeatable and preserves legacy relationships", async 
 
     await client.query(migration);
     await client.query(migration);
+    await client.query(schedulingMigration);
+    await client.query(schedulingMigration);
 
     const users = await client.query("SELECT role, email FROM users ORDER BY id");
     const shop = await client.query(
-      "SELECT owner_id, business_type, logo_url FROM barbershops WHERE id = 1"
+      "SELECT owner_id, business_type, logo_url, timezone FROM barbershops WHERE id = 1"
     );
     const booking = await client.query(
-      "SELECT client_user_id, professional_id FROM bookings WHERE id = 1"
+      `SELECT client_user_id, professional_id, booking_time,
+              price_cents_snapshot, duration_minutes_snapshot
+       FROM bookings WHERE id = 1`
     );
     const photo = await client.query(
       "SELECT professional_id FROM portfolio_photos WHERE id = 1"
@@ -130,8 +138,12 @@ test("domain migration is repeatable and preserves legacy relationships", async 
     assert.equal(shop.rows[0].owner_id, 1);
     assert.equal(shop.rows[0].business_type, "barbershop");
     assert.equal(shop.rows[0].logo_url, null);
+    assert.equal(shop.rows[0].timezone, "America/Sao_Paulo");
     assert.equal(booking.rows[0].client_user_id, null);
     assert.equal(booking.rows[0].professional_id, null);
+    assert.equal(booking.rows[0].booking_time, "09:00:00");
+    assert.equal(booking.rows[0].price_cents_snapshot, null);
+    assert.equal(booking.rows[0].duration_minutes_snapshot, null);
     assert.equal(photo.rows[0].professional_id, null);
 
     const { rows: professionalUserRows } = await client.query(
@@ -155,13 +167,22 @@ test("domain migration is repeatable and preserves legacy relationships", async 
       ),
       (error) => error.code === "23503"
     );
+    const parallelUnitBooking = await client.query(
+      `INSERT INTO bookings (
+         barbershop_id, service_id, client_name, client_phone,
+         confirmation_code, booking_date, booking_time, location
+       ) VALUES (2, 2, 'Cliente da unidade B', '11999990006',
+                 'parallel1', '2030-01-02', '09:00', 'barbershop')
+       RETURNING id`
+    );
+    assert.ok(parallelUnitBooking.rows[0].id > 0);
     await assert.rejects(
       client.query(
         `INSERT INTO bookings (
            barbershop_id, service_id, professional_id, client_name, client_phone,
            confirmation_code, booking_date, booking_time, location
          ) VALUES (2, 2, 1, 'Cliente de teste', '11999990002',
-                   'cross-shop', '2030-01-03', '10h', 'barbershop')`
+                   'cross-shop', '2030-01-03', '10:00', 'barbershop')`
       ),
       (error) => error.code === "23503"
     );

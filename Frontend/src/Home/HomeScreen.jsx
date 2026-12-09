@@ -5,6 +5,7 @@ import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { getBarbershopTheme } from '../lib/barbershopTheme';
+import { useClientAuth } from '../Authentication/useClientAuth';
 import 'leaflet/dist/leaflet.css';
 import './HomeScreen.css';
 
@@ -59,6 +60,7 @@ function FocusBarbershop({ barbershop }) {
 
 export function HomeScreen() {
   const navigate = useNavigate();
+  const { session: clientSession } = useClientAuth();
   const [barbershops, setBarbershops] = useState([]);
   const [query, setQuery] = useState('');
   const [selectedBarbershopId, setSelectedBarbershopId] = useState(null);
@@ -125,7 +127,16 @@ export function HomeScreen() {
         </div>
         <nav className="map-screen__nav" aria-label="Navegação principal">
           <button type="button" onClick={() => navigate('/portfolio')}>Inspirações</button>
-          <button type="button" onClick={() => navigate('/login')}>Área profissional</button>
+          <button
+            type="button"
+            onClick={() => navigate(clientSession ? '/client/bookings' : '/client/login')}
+          >
+            {clientSession ? 'Meus agendamentos' : 'Entrar como cliente'}
+          </button>
+          <button type="button" onClick={() => navigate('/professional/login')}>
+            Entrar como profissional
+          </button>
+          <button type="button" onClick={() => navigate('/login')}>Administração</button>
         </nav>
       </header>
 

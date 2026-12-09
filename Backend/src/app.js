@@ -9,6 +9,7 @@ import bookingsRoutes from "./routes/bookings.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import barbershopsRoutes from "./routes/barbershops.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import professionalRoutes from "./routes/professional.routes.js";
 import { errorHandler } from "./middlewares/errorHandler.middleware.js";
 
 dotenv.config();
@@ -27,6 +28,7 @@ app.use("/bookings", bookingsRoutes);
 app.use("/auth", authRoutes);
 app.use("/barbershops", barbershopsRoutes);
 app.use("/admin", adminRoutes);
+app.use("/professional", professionalRoutes);
 
 app.use(errorHandler);
 

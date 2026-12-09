@@ -24,6 +24,7 @@ CREATE TABLE barbershops (
   address TEXT NOT NULL,
   latitude NUMERIC(9, 6) NOT NULL,
   longitude NUMERIC(9, 6) NOT NULL,
+  timezone VARCHAR(64) NOT NULL DEFAULT 'America/Sao_Paulo',
   business_type VARCHAR(20) NOT NULL DEFAULT 'barbershop'
     CHECK (business_type IN ('barbershop', 'salon')),
   logo_url TEXT,
@@ -31,6 +32,12 @@ CREATE TABLE barbershops (
     CHECK (primary_color ~ '^#[0-9a-fA-F]{6}$'),
   accent_color VARCHAR(7) NOT NULL
     CHECK (accent_color ~ '^#[0-9a-fA-F]{6}$'),
+  home_rate_cents_per_km INTEGER NOT NULL DEFAULT 200
+    CHECK (home_rate_cents_per_km >= 0),
+  home_min_fee_cents INTEGER NOT NULL DEFAULT 1000
+    CHECK (home_min_fee_cents >= 0),
+  home_max_distance_meters INTEGER NOT NULL DEFAULT 15000
+    CHECK (home_max_distance_meters > 0),
   active BOOLEAN NOT NULL DEFAULT true
 );
 
@@ -117,17 +124,68 @@ CREATE TABLE bookings (
   client_phone VARCHAR(30) NOT NULL,
   confirmation_code VARCHAR(12) UNIQUE,
   booking_date DATE NOT NULL,
-  booking_time VARCHAR(10) NOT NULL,
+  booking_time TIME NOT NULL,
   location VARCHAR(20) NOT NULL CHECK (location IN ('barbershop', 'home')),
   status VARCHAR(20) NOT NULL DEFAULT 'pending'
-    CHECK (status IN ('pending', 'confirmed', 'rejected')),
+    CHECK (status IN (
+      'pending', 'confirmed', 'rejected', 'reschedule_proposed', 'cancelled', 'completed'
+    )),
+  price_cents_snapshot INTEGER CHECK (price_cents_snapshot >= 0),
+  duration_minutes_snapshot INTEGER CHECK (duration_minutes_snapshot > 0),
+  home_address TEXT,
+  travel_distance_meters INTEGER CHECK (travel_distance_meters > 0),
+  home_fee_cents INTEGER NOT NULL DEFAULT 0 CHECK (home_fee_cents >= 0),
+  proposed_booking_date DATE,
+  proposed_booking_time TIME,
   created_at TIMESTAMP NOT NULL DEFAULT now(),
   updated_at TIMESTAMP NOT NULL DEFAULT now(),
+  CHECK (
+    (proposed_booking_date IS NULL AND proposed_booking_time IS NULL)
+    OR (proposed_booking_date IS NOT NULL AND proposed_booking_time IS NOT NULL)
+  ),
+  CHECK ((status = 'reschedule_proposed') = (proposed_booking_date IS NOT NULL)),
+  CHECK (
+    client_user_id IS NULL
+    OR (
+      professional_id IS NOT NULL
+      AND price_cents_snapshot IS NOT NULL
+      AND duration_minutes_snapshot IS NOT NULL
+      AND (
+        (location = 'home' AND home_address IS NOT NULL AND travel_distance_meters IS NOT NULL)
+        OR (location = 'barbershop' AND home_address IS NULL AND travel_distance_meters IS NULL)
+      )
+    )
+  ),
   FOREIGN KEY (service_id, barbershop_id)
     REFERENCES services (id, barbershop_id),
   FOREIGN KEY (professional_id, barbershop_id)
     REFERENCES professionals (id, barbershop_id),
-  UNIQUE (barbershop_id, booking_date, booking_time)
+  CHECK (location = 'home' OR home_fee_cents = 0)
+);
+
+CREATE TABLE professional_unavailability (
+  id SERIAL PRIMARY KEY,
+  professional_id INTEGER NOT NULL REFERENCES professionals(id) ON DELETE CASCADE,
+  starts_at TIMESTAMP NOT NULL,
+  ends_at TIMESTAMP NOT NULL,
+  reason VARCHAR(240),
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT now(),
+  CHECK (starts_at < ends_at)
+);
+
+CREATE TABLE booking_events (
+  id SERIAL PRIMARY KEY,
+  booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  actor_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  event_type VARCHAR(32) NOT NULL CHECK (event_type IN (
+    'created', 'confirmed', 'rejected', 'reschedule_proposed',
+    'reschedule_accepted', 'reschedule_rejected', 'cancelled', 'completed'
+  )),
+  from_status VARCHAR(24),
+  to_status VARCHAR(24) NOT NULL,
+  details JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMP NOT NULL DEFAULT now()
 );
 
 CREATE INDEX idx_barbershops_active ON barbershops (active);
@@ -155,6 +213,13 @@ CREATE INDEX idx_bookings_barbershop_date
   ON bookings (barbershop_id, booking_date);
 CREATE INDEX idx_bookings_date ON bookings (booking_date);
 CREATE INDEX idx_bookings_professional_date
-  ON bookings (professional_id, booking_date);
+  ON bookings (professional_id, booking_date, status);
 CREATE INDEX idx_bookings_client_user
   ON bookings (client_user_id);
+CREATE INDEX idx_bookings_proposed_slot
+  ON bookings (professional_id, proposed_booking_date, proposed_booking_time)
+  WHERE status = 'reschedule_proposed';
+CREATE INDEX idx_professional_unavailability_window
+  ON professional_unavailability (professional_id, starts_at, ends_at);
+CREATE INDEX idx_booking_events_booking_created
+  ON booking_events (booking_id, created_at);

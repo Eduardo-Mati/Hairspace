@@ -33,9 +33,17 @@ banco local descartável. `npm run db:setup` e `npm run db:seed` continuam
 disponíveis para execução manual.
 
 Para bancos existentes que já receberam `001_products_per_barbershop.sql`,
-execute `npm run db:migrate:domain` após conferir o destino e fazer backup.
+execute as migrations `db:migrate:domain` e `db:migrate:scheduling` após
+conferir o destino e fazer backup.
 Não aplique migrations remotas sem autorização explícita. Em banco novo,
 `db:reset` usa diretamente o schema atualizado.
+
+O atendimento domiciliar usa OpenRouteService. Configure
+`OPENROUTESERVICE_API_KEY` no ambiente do backend; não coloque a chave no
+frontend nem em arquivos versionados. O endereço informado pelo cliente é
+enviado ao provedor para geocodificação e cálculo de rota. A taxa inicial
+usa R$ 2,00 por quilômetro, mínimo de R$ 10,00 e limite padrão de 15 km; cada
+unidade pode ajustar os valores pelo painel administrativo.
 
 `npm run db:create-manager` solicita nome, e-mail e senha sem exibir a senha.
 O comando cria somente `general_manager`, não oferece cadastro público e
@@ -63,19 +71,38 @@ de confirmar que a URL da sessão aponta para localhost e para
 | GET | `/services` | não | Lista serviços ativos de barbearias ativas |
 | GET | `/portfolio` | não | Lista as fotos do portfólio global |
 | GET | `/products?barbershop_id=:id` | não | Lista produtos ativos da barbearia indicada |
-| GET | `/bookings/available?barbershop_id=&date=AAAA-MM-DD` | não | Retorna grade, horários livres e ocupados da barbearia |
-| POST | `/bookings` | não | Cria reserva com `barbershop_id` e `service_id`; telefone aceita no máximo 11 dígitos |
-| GET | `/bookings/:id?code=...` | não | Consulta reserva, barbearia, serviço e cores pelo código |
+| GET | `/barbershops/:id/professionals?service_id=:id` | não | Lista profissionais ativos que atendem o serviço |
+| GET | `/bookings/available?barbershop_id=&service_id=&professional_id=&date=AAAA-MM-DD` | não | Retorna os horários calculados pela escala, pausas, indisponibilidades e reservas |
+| POST | `/bookings/home-estimate` | client | Calcula distância e taxa domiciliar aproximadas via OpenRouteService |
+| POST | `/bookings` | client | Cria reserva autenticada; nome/telefone vêm da conta, com preço e duração copiados |
+| GET | `/bookings/mine` | client | Lista as reservas da conta e o histórico de mudanças |
+| PATCH | `/bookings/:id/cancel` | client | Cancela reserva própria antes do início do atendimento |
+| POST | `/bookings/:id/reschedule-response` | client | Aceita ou rejeita proposta de remarcação |
+| GET | `/bookings/:id?code=...` | não | Consulta reserva, unidade, profissional e histórico pelo código |
 | POST | `/auth/register` | não | Cadastra cliente por nome, telefone e senha; e-mail/endereço opcionais; retorna JWT e dados da conta sem hash |
 | POST | `/auth/login` | não | Cliente/profissional por telefone; admin/gerente geral por e-mail; retorna JWT com `id` e `role` |
+| GET | `/auth/me` | JWT | Retorna os dados públicos da conta autenticada |
 | GET | `/admin/barbershop` | admin | Consulta a barbearia vinculada ao usuário autenticado |
-| PATCH | `/admin/barbershop` | admin | Atualiza somente `name`, `primary_color` e `accent_color` |
-| GET | `/admin/bookings?date=AAAA-MM-DD` | admin | Lista as reservas da própria barbearia na data |
-| PATCH | `/admin/bookings/:id/status` | admin | Altera status somente de reserva da própria barbearia |
+| PATCH | `/admin/barbershop` | admin | Atualiza nome, cores e parâmetros domiciliares permitidos |
+| GET | `/admin/bookings?date=AAAA-MM-DD` ou `?month=AAAA-MM` | admin | Lista reservas da própria unidade, incluindo propostas de remarcação |
+| PATCH | `/admin/bookings/:id/status` | admin | Confirma, recusa, conclui ou propõe remarcação; escopo é a própria unidade |
+| GET/POST | `/admin/professionals` | admin | Consulta equipe ou cria profissional com serviços, expediente e pausas |
+| GET | `/admin/earnings?month=AAAA-MM` | admin | Soma serviços concluídos da unidade, sem taxa de deslocamento |
+| GET | `/professional/bookings?month=AAAA-MM` | professional | Lista somente as reservas atribuídas ao profissional |
+| PATCH | `/professional/bookings/:id` | professional | Confirma, recusa, conclui ou propõe remarcação de reserva própria |
+| GET | `/professional/earnings?month=AAAA-MM` | professional | Soma serviços concluídos atribuídos ao profissional |
 
-As rotas administrativas exigem `Authorization: Bearer <token>`. Ausência ou
+Rotas protegidas exigem `Authorization: Bearer <token>`. Ausência ou
 invalidade do token responde 401; papel diferente de `admin` responde 403.
 Reservas de outra barbearia em uma alteração administrativa respondem 404.
+
+Os horários são gerados no backend em passos de 30 minutos, limitados ao
+expediente configurado e ao término da duração do serviço. Pausas,
+indisponibilidades, reservas sobrepostas e reservas legadas sem profissional
+são consideradas. Criação e mudanças de horário usam bloqueio transacional por
+unidade/data para evitar que duas requisições confirmem o mesmo intervalo.
+Mudanças de estado são registradas em `booking_events`; clientes e painéis
+atualizam a lista periodicamente para exibir confirmações e propostas.
 
 O cadastro público cria somente clientes; se o corpo incluir `role`, responde
 400. Clientes e profissionais autenticam por telefone; admins e gerência geral,

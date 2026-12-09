@@ -140,3 +140,19 @@ export async function registerClient(req, res, next) {
     next(err);
   }
 }
+
+export async function getMe(req, res, next) {
+  try {
+    const userId = Number(req.user?.id ?? req.user?.sub);
+    if (!Number.isSafeInteger(userId) || userId < 1) {
+      return res.status(401).json({ message: "Token sem identificador de usuário válido." });
+    }
+    const user = await model.findUserById(userId);
+    if (!user) {
+      return res.status(404).json({ message: "Usuário não encontrado." });
+    }
+    res.json(publicUser(user));
+  } catch (err) {
+    next(err);
+  }
+}

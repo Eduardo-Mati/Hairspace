@@ -1,0 +1,405 @@
+.professional-screen {
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.professional-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px max(18px, calc((100% - 1120px) / 2));
+  border-bottom: 1px solid var(--color-border);
+}
+
+.professional-header a,
+.professional-header > div,
+.professional-header button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.professional-header button {
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: transparent;
+  cursor: pointer;
+}
+
+.professional-content {
+  width: min(1120px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 34px 0 64px;
+}
+
+.professional-heading,
+.professional-day__heading,
+.professional-calendar__nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.professional-heading > div > p {
+  color: var(--color-gold);
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.professional-heading h1 {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 5vw, 36px);
+}
+
+.professional-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.professional-earnings {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 18px;
+  margin: 22px 0;
+  padding: 18px 20px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-gold);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.professional-earnings div {
+  display: grid;
+  gap: 6px;
+}
+
+.professional-earnings span,
+.professional-earnings p {
+  color: var(--color-dim);
+  font-size: 12px;
+}
+
+.professional-earnings strong {
+  color: var(--color-gold);
+  font-size: 25px;
+}
+
+.professional-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.5fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.professional-calendar,
+.professional-day {
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-surface);
+}
+
+.professional-calendar__nav {
+  margin-bottom: 14px;
+}
+
+.professional-calendar__nav h2 {
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.professional-calendar__nav button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.professional-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.professional-calendar__weekday {
+  padding: 5px 0;
+  color: var(--color-dim);
+  font-size: 10px;
+  text-align: center;
+}
+
+.professional-calendar__day {
+  position: relative;
+  min-height: 36px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.professional-calendar__day:hover {
+  background: var(--color-bg);
+}
+
+.professional-calendar__day.has-bookings {
+  background: rgb(201 168 76 / 14%);
+  color: var(--color-gold);
+  font-weight: 700;
+}
+
+.professional-calendar__day.is-selected {
+  outline: 1px solid var(--color-gold);
+  background: var(--color-gold);
+  color: var(--color-bg);
+}
+
+.professional-calendar__day > span,
+.professional-calendar__legend > span {
+  display: block;
+  width: 5px;
+  height: 5px;
+  margin: 2px auto 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.professional-calendar__legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 13px;
+  color: var(--color-dim);
+  font-size: 10px;
+}
+
+.professional-calendar__legend > span {
+  margin: 0;
+  background: var(--color-gold);
+}
+
+.professional-day__heading {
+  justify-content: flex-start;
+  margin-bottom: 14px;
+}
+
+.professional-day__heading p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-gold);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.professional-day__heading h2 {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.professional-bookings {
+  display: grid;
+  gap: 12px;
+}
+
+.professional-booking {
+  padding: 15px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg);
+}
+
+.professional-booking__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.professional-booking__heading time {
+  color: var(--color-gold);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.professional-status {
+  padding: 5px 8px;
+  border-radius: 99px;
+  background: rgb(201 168 76 / 14%);
+  color: var(--color-gold);
+  font-size: 10px;
+}
+
+.professional-status--confirmed,
+.professional-status--completed {
+  color: #79c49c;
+  background: rgb(58 145 105 / 16%);
+}
+
+.professional-status--rejected,
+.professional-status--cancelled {
+  color: #e58b8b;
+  background: rgb(190 80 80 / 16%);
+}
+
+.professional-booking dl {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.professional-booking dl > div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 11px;
+}
+
+.professional-booking dt {
+  color: var(--color-dim);
+}
+
+.professional-booking dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-muted);
+}
+
+.professional-booking__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.professional-booking__actions > button,
+.professional-proposal button,
+.professional-booking__complete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-gold);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.professional-booking__actions > button.is-danger {
+  border-color: #e58b8b;
+  color: #e58b8b;
+}
+
+.professional-proposal {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.professional-proposal label {
+  display: grid;
+  gap: 4px;
+  color: var(--color-dim);
+  font-size: 10px;
+}
+
+.professional-proposal input {
+  min-height: 33px;
+  padding: 5px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.professional-proposal button {
+  margin-left: auto;
+}
+
+.professional-booking__complete {
+  margin-top: 10px;
+}
+
+.professional-booking__history {
+  margin-top: 12px;
+  color: var(--color-dim);
+  font-size: 10px;
+}
+
+.professional-booking__history ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 16px;
+}
+
+.professional-empty,
+.professional-error,
+.professional-message {
+  padding: 12px 0;
+  color: var(--color-dim);
+  font-size: 12px;
+}
+
+.professional-error {
+  color: #e58b8b;
+}
+
+.professional-message {
+  color: #79c49c;
+}
+
+@media (max-width: 760px) {
+  .professional-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .professional-earnings {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .professional-booking dl > div {
+    grid-template-columns: 85px minmax(0, 1fr);
+  }
+
+  .professional-proposal {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .professional-proposal button {
+    margin-left: 0;
+  }
+}

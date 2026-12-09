@@ -21,6 +21,16 @@ const model = {
     return rows[0] || null;
   },
 
+  async findUserById(id) {
+    const { rows } = await pool.query(
+      `SELECT id, name, email, phone, address, role
+       FROM users
+       WHERE id = $1`,
+      [id]
+    );
+    return rows[0] || null;
+  },
+
   async createUser(userData) {
     const { rows } = await pool.query(
       `INSERT INTO users (name, email, phone, address, password_hash, role)

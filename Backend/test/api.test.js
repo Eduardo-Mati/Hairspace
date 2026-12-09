@@ -104,6 +104,26 @@ async function insertBooking(barbershopId, serviceId, name, time, confirmationCo
   return rows[0];
 }
 
+async function setProfessionalAvailability(professionalId, serviceId, barbershopId) {
+  await pool.query(
+    `INSERT INTO professional_services (professional_id, service_id, barbershop_id)
+     VALUES ($1, $2, $3)`,
+    [professionalId, serviceId, barbershopId]
+  );
+  const { rows } = await pool.query(
+    `INSERT INTO professional_schedules
+       (professional_id, day_of_week, start_time, end_time)
+     VALUES ($1, $2, '09:00', '17:00')
+     RETURNING id`,
+    [professionalId, new Date(`${testDate}T00:00:00Z`).getUTCDay()]
+  );
+  await pool.query(
+    `INSERT INTO professional_breaks (schedule_id, start_time, end_time)
+     VALUES ($1, '12:00', '13:00')`,
+    [rows[0].id]
+  );
+}
+
 async function request(path, { method = "GET", body, token } = {}) {
   const headers = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -169,6 +189,7 @@ beforeEach(async () => {
   );
   const serviceA = await insertService(shopA.id, "Serviço A");
   const serviceB = await insertService(shopB.id, "Serviço B");
+  await setProfessionalAvailability(professionalRows[0].id, serviceA.id, shopA.id);
   const productA = await insertProduct(shopA.id, "Produto A");
   await insertProduct(shopA.id, "Produto inativo", false);
   const productB = await insertProduct(shopB.id, "Produto B");
@@ -178,8 +199,8 @@ beforeEach(async () => {
      RETURNING id`,
     ["https://example.test/legacy-photo.jpg", "Foto legada", 1]
   );
-  const bookingA = await insertBooking(shopA.id, serviceA.id, "Cliente da A", "09h", "test-a");
-  const bookingB = await insertBooking(shopB.id, serviceB.id, "Cliente da B", "09h", "test-b");
+  const bookingA = await insertBooking(shopA.id, serviceA.id, "Cliente da A", "09:00", "test-a");
+  const bookingB = await insertBooking(shopB.id, serviceB.id, "Cliente da B", "09:00", "test-b");
 
   fixture = {
     adminA,
@@ -375,12 +396,6 @@ test("authenticated client role cannot access admin routes", async () => {
 });
 
 test("professional-service and booking relationships cannot cross barbershops", async () => {
-  await pool.query(
-    `INSERT INTO professional_services (professional_id, service_id, barbershop_id)
-     VALUES ($1, $2, $3)`,
-    [fixture.professional.id, fixture.serviceA.id, fixture.shopA.id]
-  );
-
   await assert.rejects(
     pool.query(
       `INSERT INTO professional_services (professional_id, service_id, barbershop_id)
@@ -404,7 +419,7 @@ test("professional-service and booking relationships cannot cross barbershops", 
         "11999990005",
         "crossshop",
         testDate,
-        "10h",
+        "10:00",
         "barbershop",
       ]
     ),
@@ -463,47 +478,161 @@ test("admin API rejects invalid colors without changing the barbershop", async (
 });
 
 test("booking rejects a service owned by another barbershop", async () => {
+  const token = await login(fixture.client.phone, "phone");
   const result = await request("/bookings", {
     method: "POST",
+    token,
     body: {
       barbershop_id: fixture.shopA.id,
       service_id: fixture.serviceB.id,
-      name: "Reserva inválida",
-      phone: "11999990001",
+      professional_id: fixture.professional.id,
       date: testDate,
-      time: "10h",
+      time: "10:00",
       location: "barbershop",
     },
   });
 
   assert.equal(result.response.status, 400);
-  const { rows } = await pool.query(
-    "SELECT count(*)::int AS count FROM bookings WHERE client_name = $1",
-    ["Reserva inválida"]
-  );
-  assert.equal(rows[0].count, 0);
 });
 
-test("booking rejects a phone number longer than 11 digits", async () => {
+test("booking identity comes from the authenticated client account", async () => {
+  const token = await login(fixture.client.phone, "phone");
   const result = await request("/bookings", {
     method: "POST",
+    token,
     body: {
       barbershop_id: fixture.shopA.id,
       service_id: fixture.serviceA.id,
-      name: "Telefone longo",
+      professional_id: fixture.professional.id,
+      name: "Nome forjado",
       phone: "119999900001",
       date: testDate,
-      time: "10h",
+      time: "10:00",
       location: "barbershop",
     },
   });
-
-  assert.equal(result.response.status, 400);
+  assert.equal(result.response.status, 201);
+  assert.equal(result.data.client_name, fixture.client.name);
+  assert.equal(result.data.client_phone, fixture.client.phone);
   const { rows } = await pool.query(
-    "SELECT count(*)::int AS count FROM bookings WHERE client_name = $1",
-    ["Telefone longo"]
+    "SELECT client_name, client_phone FROM bookings WHERE id = $1",
+    [result.data.id]
   );
-  assert.equal(rows[0].count, 0);
+  assert.equal(rows[0].client_name, fixture.client.name);
+  assert.equal(rows[0].client_phone, fixture.client.phone);
+});
+
+test("booking creation requires a client session", async () => {
+  const result = await request("/bookings", {
+    method: "POST",
+    body: {},
+  });
+  assert.equal(result.response.status, 401);
+});
+
+test("admin can create a professional with services, schedule, and breaks", async () => {
+  const token = await login(fixture.adminA.email);
+  const result = await request("/admin/professionals", {
+    method: "POST",
+    token,
+    body: {
+      name: "Novo profissional",
+      phone: "11999990070",
+      password: "professional-password",
+      service_ids: [fixture.serviceA.id],
+      schedules: [{
+        day_of_week: new Date(`${testDate}T00:00:00Z`).getUTCDay(),
+        start_time: "09:00",
+        end_time: "17:00",
+        breaks: [{ start_time: "12:00", end_time: "13:00" }],
+      }],
+    },
+  });
+
+  assert.equal(result.response.status, 201);
+  assert.equal("password_hash" in result.data, false);
+  const loginResult = await request("/auth/login", {
+    method: "POST",
+    body: { phone: "11999990070", password: "professional-password" },
+  });
+  assert.equal(loginResult.response.status, 200);
+  assert.equal(loginResult.data.user.role, "professional");
+  const professionals = await request("/admin/professionals", { token });
+  assert.equal(professionals.response.status, 200);
+  assert.equal(professionals.data[0].schedules[0].breaks.length, 1);
+});
+
+test("admin cannot assign a professional a service from another barbershop", async () => {
+  const token = await login(fixture.adminA.email);
+  const result = await request("/admin/professionals", {
+    method: "POST",
+    token,
+    body: {
+      name: "Profissional inválido",
+      phone: "11999990071",
+      password: "professional-password",
+      service_ids: [fixture.serviceB.id],
+      schedules: [{
+        day_of_week: 1,
+        start_time: "09:00",
+        end_time: "12:00",
+      }],
+    },
+  });
+  assert.equal(result.response.status, 400);
+});
+
+test("client can accept a reschedule proposal and cancel before the appointment", async () => {
+  const clientToken = await login(fixture.client.phone, "phone");
+  const adminToken = await login(fixture.adminA.email);
+  const created = await request("/bookings", {
+    method: "POST",
+    token: clientToken,
+    body: {
+      barbershop_id: fixture.shopA.id,
+      service_id: fixture.serviceA.id,
+      professional_id: fixture.professional.id,
+      date: testDate,
+      time: "10:00",
+      location: "barbershop",
+    },
+  });
+  assert.equal(created.response.status, 201);
+
+  const proposal = await request(`/admin/bookings/${created.data.id}/status`, {
+    method: "PATCH",
+    token: adminToken,
+    body: {
+      status: "reschedule_proposed",
+      proposed_date: testDate,
+      proposed_time: "11:00",
+    },
+  });
+  assert.equal(proposal.response.status, 200);
+  assert.equal(proposal.data.status, "reschedule_proposed");
+
+  const response = await request(
+    `/bookings/${created.data.id}/reschedule-response`,
+    {
+      method: "POST",
+      token: clientToken,
+      body: { accept: true },
+    },
+  );
+  assert.equal(response.response.status, 200);
+  assert.equal(response.data.status, "confirmed");
+  assert.equal(response.data.booking_time, "11:00");
+
+  const cancellation = await request(`/bookings/${created.data.id}/cancel`, {
+    method: "PATCH",
+    token: clientToken,
+  });
+  assert.equal(cancellation.response.status, 200);
+  assert.equal(cancellation.data.status, "cancelled");
+  assert.deepEqual(
+    cancellation.data.events.map((event) => event.event_type),
+    ["created", "reschedule_proposed", "reschedule_accepted", "cancelled"],
+  );
 });
 
 test("products endpoint requires a barbershop and isolates its active catalog", async () => {
@@ -551,23 +680,151 @@ test("active barbershops without an owner remain hidden from public endpoints", 
   assert.equal(detail.response.status, 404);
 });
 
-test("valid booking is persisted and duplicate shop/date/time is rejected", async () => {
+test("availability is built from schedules, breaks, and existing bookings", async () => {
+  const result = await request(
+    `/bookings/available?barbershop_id=${fixture.shopA.id}`
+      + `&service_id=${fixture.serviceA.id}`
+      + `&professional_id=${fixture.professional.id}&date=${testDate}`,
+  );
+  assert.equal(result.response.status, 200);
+  assert.ok(result.data.slots.includes("09:00"));
+  assert.ok(result.data.taken.includes("09:00"));
+  assert.ok(result.data.taken.includes("12:00"));
+  assert.ok(result.data.available.includes("10:00"));
+});
+
+test("monthly agenda and earnings are scoped and exclude travel fees", async () => {
+  await pool.query(
+    `INSERT INTO bookings (
+       barbershop_id, service_id, client_user_id, professional_id,
+       client_name, client_phone, confirmation_code, booking_date, booking_time,
+       location, status, price_cents_snapshot, duration_minutes_snapshot,
+       home_address, travel_distance_meters, home_fee_cents
+     )
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, '10:00',
+             'home', 'completed', 2500, 30, $9, 3500, 1000)`,
+    [
+      fixture.shopA.id,
+      fixture.serviceA.id,
+      fixture.client.id,
+      fixture.professional.id,
+      fixture.client.name,
+      fixture.client.phone,
+      "earnings1",
+      testDate,
+      "Rua de teste, 20",
+    ]
+  );
+  const month = testDate.slice(0, 7);
+  const adminToken = await login(fixture.adminA.email);
+  const professionalToken = await login(fixture.professionalUser.phone, "phone");
+  const [agenda, adminEarnings, professionalEarnings, professionalAgenda] = await Promise.all([
+    request(`/admin/bookings?month=${month}`, { token: adminToken }),
+    request(`/admin/earnings?month=${month}`, { token: adminToken }),
+    request(`/professional/earnings?month=${month}`, { token: professionalToken }),
+    request(`/professional/bookings?month=${month}`, { token: professionalToken }),
+  ]);
+  assert.equal(agenda.response.status, 200);
+  assert.ok(agenda.data.some((booking) => booking.confirmation_code === "earnings1"));
+  assert.deepEqual(
+    [adminEarnings.data.total_cents, adminEarnings.data.completed_count],
+    [2500, 1],
+  );
+  assert.deepEqual(
+    [professionalEarnings.data.total_cents, professionalEarnings.data.completed_count],
+    [2500, 1],
+  );
+  assert.equal(professionalAgenda.response.status, 200);
+});
+
+test("valid booking is persisted and duplicate professional slot is rejected", async () => {
+  const token = await login(fixture.client.phone, "phone");
   const body = {
     barbershop_id: fixture.shopA.id,
     service_id: fixture.serviceA.id,
-    name: "Reserva válida",
-    phone: "11999990002",
+    professional_id: fixture.professional.id,
     date: testDate,
-    time: "10h",
-    location: "home",
+    time: "10:00",
+    location: "barbershop",
   };
-  const first = await request("/bookings", { method: "POST", body });
+  const first = await request("/bookings", { method: "POST", token, body });
   assert.equal(first.response.status, 201);
   assert.equal(first.data.status, "pending");
   assert.equal(first.data.barbershop_id, fixture.shopA.id);
   assert.equal(first.data.service_id, fixture.serviceA.id);
   assert.equal(typeof first.data.confirmation_code, "string");
 
-  const duplicate = await request("/bookings", { method: "POST", body });
+  const duplicate = await request("/bookings", { method: "POST", token, body });
   assert.equal(duplicate.response.status, 409);
+});
+
+test("home estimate and booking snapshot use mocked route distance and shop fee", async () => {
+  const originalFetch = globalThis.fetch;
+  const previousKey = process.env.OPENROUTESERVICE_API_KEY;
+  process.env.OPENROUTESERVICE_API_KEY = "test-only-key";
+  let routeDistance = 3500;
+  globalThis.fetch = async (input, options = {}) => {
+    const url = new URL(input);
+    if (url.pathname.endsWith("/geocode/search")) {
+      assert.equal(url.searchParams.get("text"), "Rua de teste, 20, Curitiba");
+      return new Response(JSON.stringify({
+        features: [{ geometry: { coordinates: [-49.27, -25.43] } }],
+      }), { status: 200 });
+    }
+    if (url.pathname.endsWith("/v2/directions/driving-car")) {
+      assert.equal(options.headers.Authorization, "test-only-key");
+      return new Response(JSON.stringify({
+        routes: [{ summary: { distance: routeDistance } }],
+      }), { status: 200 });
+    }
+    return originalFetch(input, options);
+  };
+
+  try {
+    const token = await login(fixture.client.phone, "phone");
+    const estimate = await request("/bookings/home-estimate", {
+      method: "POST",
+      token,
+      body: {
+        barbershop_id: fixture.shopA.id,
+        address: "Rua de teste, 20, Curitiba",
+      },
+    });
+    assert.equal(estimate.response.status, 200);
+    assert.equal(estimate.data.distance_meters, 3500);
+    assert.equal(estimate.data.home_fee_cents, 1000);
+
+    const booking = await request("/bookings", {
+      method: "POST",
+      token,
+      body: {
+        barbershop_id: fixture.shopA.id,
+        service_id: fixture.serviceA.id,
+        professional_id: fixture.professional.id,
+        date: testDate,
+        time: "10:00",
+        location: "home",
+        home_address: "Rua de teste, 20, Curitiba",
+      },
+    });
+    assert.equal(booking.response.status, 201);
+    assert.equal(booking.data.travel_distance_meters, 3500);
+    assert.equal(booking.data.home_fee_cents, 1000);
+    assert.equal(booking.data.home_address, "Rua de teste, 20, Curitiba");
+
+    routeDistance = 20000;
+    const outOfRange = await request("/bookings/home-estimate", {
+      method: "POST",
+      token,
+      body: {
+        barbershop_id: fixture.shopA.id,
+        address: "Rua de teste, 20, Curitiba",
+      },
+    });
+    assert.equal(outOfRange.response.status, 400);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (previousKey === undefined) delete process.env.OPENROUTESERVICE_API_KEY;
+    else process.env.OPENROUTESERVICE_API_KEY = previousKey;
+  }
 });

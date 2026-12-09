@@ -1,20 +1,22 @@
 # Hairspace
 
-Hairspace é um MVP para barbearias e salões. Clientes podem descobrir unidades
-e consultar serviços e produtos; a API também permite cadastro por telefone.
-Cada unidade tem admin próprio; profissionais e gerência geral têm papéis
-separados. A integração das novas contas e profissionais com a interface e o
-fluxo de agendamento será feita nas próximas fases.
+Hairspace é um MVP para barbearias e salões. Clientes descobrem unidades,
+consultam catálogos, criam conta e acompanham reservas. Cada unidade tem admin
+próprio; profissionais e gerência geral têm papéis separados.
 
 ## Funcionalidades
 
 - Mapa com barbearias e catálogo de serviços e produtos por unidade.
-- Agendamento com nome e telefone; confirmação consultável após a reserva.
+- Reservas de clientes autenticados com seleção de profissional, data e horário
+  calculados a partir da escala, pausas e agendamentos existentes.
+- Painéis de cliente e profissional com estados, histórico, remarcações e
+  ganhos; agenda administrativa mensal por unidade.
+- Estimativa opcional de atendimento domiciliar por OpenRouteService.
 - Painel administrativo com acesso restrito à própria barbearia.
 - Personalização do nome e das cores de cada barbearia.
-- Contas de cliente/profissional por telefone e autenticação administrativa
-  por e-mail na API.
-- Modelo de profissionais, serviços, horários e pausas por unidade.
+- Cadastro e login de cliente/profissional por telefone; admin e gerência geral
+  autenticam por e-mail.
+- Cadastro administrativo de profissionais, serviços, expediente e pausas.
 - Portfólio legado preservado, com associação opcional a profissionais.
 
 ## Tecnologias
@@ -40,7 +42,8 @@ Pré-requisitos: Node.js, npm e PostgreSQL local.
    ```
 
    Edite `Backend/.env` para usar um banco PostgreSQL **local** e defina um
-   `JWT_SECRET` adequado. Nunca versione nem compartilhe o arquivo `.env`.
+   `JWT_SECRET` adequado. Para estimativas domiciliares, configure também
+   `OPENROUTESERVICE_API_KEY`. Nunca versione nem compartilhe o arquivo `.env`.
 
 2. Instale as dependências e inicialize o banco de desenvolvimento:
 
@@ -73,7 +76,8 @@ Pré-requisitos: Node.js, npm e PostgreSQL local.
 
    Para um banco local existente, aplique `npm run db:migrate:products` se a
    migration de produtos ainda não tiver sido executada e depois
-   `npm run db:migrate:domain`, sempre após confirmar o destino e fazer backup.
+   `npm run db:migrate:domain` e `npm run db:migrate:scheduling`, sempre após
+   confirmar o destino e fazer backup.
    Para provisionar a conta privada de gerência geral, use
    `npm run db:create-manager` num terminal interativo.
 

@@ -11,6 +11,10 @@ const ADMIN_FIELDS = `
   longitude,
   primary_color,
   accent_color,
+  timezone,
+  home_rate_cents_per_km,
+  home_min_fee_cents,
+  home_max_distance_meters,
   active
 `;
 
@@ -29,7 +33,8 @@ const model = {
   async findActiveById(id) {
     const { rows } = await pool.query(
       `SELECT id, name, address, business_type, logo_url, latitude, longitude,
-              primary_color, accent_color
+              primary_color, accent_color, timezone,
+              home_rate_cents_per_km, home_min_fee_cents, home_max_distance_meters
        FROM barbershops
        WHERE id = $1 AND active = true AND owner_id IS NOT NULL`,
       [id]
@@ -81,6 +86,9 @@ const model = {
       name: "name",
       primary_color: "primary_color",
       accent_color: "accent_color",
+      home_rate_cents_per_km: "home_rate_cents_per_km",
+      home_min_fee_cents: "home_min_fee_cents",
+      home_max_distance_meters: "home_max_distance_meters",
     };
     const updates = Object.entries(fields).filter(([field]) => columns[field]);
     if (updates.length === 0) return null;
