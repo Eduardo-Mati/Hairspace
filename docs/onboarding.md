@@ -26,6 +26,21 @@
 4. Em outro terminal, execute `Push-Location Frontend; npm install; npm run dev`.
 5. Abra o endereço exibido pelo Vite. A API responde em `/health`.
 
+## Contas e atualização de banco
+
+Em banco existente, aplique `npm run db:migrate:products` se essa migration
+ainda não tiver sido executada e depois `npm run db:migrate:domain`, a partir
+de `Backend`. As migrations são aditivas; confira o destino da conexão e faça
+backup antes de aplicá-las em qualquer ambiente compartilhado. Não use
+`db:reset` em Render ou outro banco remoto.
+
+O cadastro público da API cria somente clientes. Clientes e profissionais
+entram com telefone e senha; admins e gerência geral usam e-mail e senha. Para
+criar a gerência geral, execute `npm run db:create-manager` em um terminal
+interativo; a senha não é exibida nem passada como argumento. O comando bloqueia
+destinos remotos por padrão. `--allow-remote` exige confirmação digitando o
+host e o nome do banco e só deve ser usado após autorização explícita e backup.
+
 ## Deploy do frontend na Vercel
 
 Configure o diretório raiz do projeto Vercel como `Frontend`. O arquivo

@@ -11,6 +11,7 @@ src/models/*.model.js   → toda query SQL fica aqui (usa o pool do src/config/d
 src/middlewares/*.js    → auth (JWT) e tratamento de erro central
 db/schema.sql           → cria as tabelas
 db/seed.sql             → popula cinco barbearias fictícias, serviços e catálogo
+db/migrations/          → alterações aditivas para bancos existentes
 ```
 
 Fluxo de uma requisição, por exemplo `GET /services`:
@@ -31,6 +32,16 @@ recusa qualquer `DATABASE_URL` que não aponte para localhost; use apenas um
 banco local descartável. `npm run db:setup` e `npm run db:seed` continuam
 disponíveis para execução manual.
 
+Para bancos existentes que já receberam `001_products_per_barbershop.sql`,
+execute `npm run db:migrate:domain` após conferir o destino e fazer backup.
+Não aplique migrations remotas sem autorização explícita. Em banco novo,
+`db:reset` usa diretamente o schema atualizado.
+
+`npm run db:create-manager` solicita nome, e-mail e senha sem exibir a senha.
+O comando cria somente `general_manager`, não oferece cadastro público e
+recusa banco remoto por padrão. O uso de `--allow-remote` exige confirmação
+interativa do host/banco e autorização explícita.
+
 ### Testes automatizados
 
 `npm test` executa testes HTTP com `node --test`. Crie `hairspace_test` como
@@ -47,15 +58,16 @@ de confirmar que a URL da sessão aponta para localhost e para
 
 | Método | Rota | Auth | Descrição |
 |---|---|---|---|
-| GET | `/barbershops` | não | Lista barbearias ativas, coordenadas e cores |
-| GET | `/barbershops/:id` | não | Detalha a barbearia ativa e seus serviços ativos |
+| GET | `/barbershops` | não | Lista unidades ativas com admin atribuído, tipo e logo |
+| GET | `/barbershops/:id` | não | Detalha unidade ativa com admin, tipo, logo e serviços ativos |
 | GET | `/services` | não | Lista serviços ativos de barbearias ativas |
 | GET | `/portfolio` | não | Lista as fotos do portfólio global |
 | GET | `/products?barbershop_id=:id` | não | Lista produtos ativos da barbearia indicada |
 | GET | `/bookings/available?barbershop_id=&date=AAAA-MM-DD` | não | Retorna grade, horários livres e ocupados da barbearia |
 | POST | `/bookings` | não | Cria reserva com `barbershop_id` e `service_id`; telefone aceita no máximo 11 dígitos |
 | GET | `/bookings/:id?code=...` | não | Consulta reserva, barbearia, serviço e cores pelo código |
-| POST | `/auth/login` | não | Login; retorna JWT com `id` e `role` |
+| POST | `/auth/register` | não | Cadastra cliente por nome, telefone e senha; e-mail/endereço opcionais; retorna JWT e dados da conta sem hash |
+| POST | `/auth/login` | não | Cliente/profissional por telefone; admin/gerente geral por e-mail; retorna JWT com `id` e `role` |
 | GET | `/admin/barbershop` | admin | Consulta a barbearia vinculada ao usuário autenticado |
 | PATCH | `/admin/barbershop` | admin | Atualiza somente `name`, `primary_color` e `accent_color` |
 | GET | `/admin/bookings?date=AAAA-MM-DD` | admin | Lista as reservas da própria barbearia na data |
@@ -64,6 +76,13 @@ de confirmar que a URL da sessão aponta para localhost e para
 As rotas administrativas exigem `Authorization: Bearer <token>`. Ausência ou
 invalidade do token responde 401; papel diferente de `admin` responde 403.
 Reservas de outra barbearia em uma alteração administrativa respondem 404.
+
+O cadastro público cria somente clientes; se o corpo incluir `role`, responde
+400. Clientes e profissionais autenticam por telefone; admins e gerência geral,
+por e-mail. Telefones têm 10 ou 11 dígitos normalizados, e e-mails são
+normalizados para minúsculas. Unidades antigas recebem
+`business_type=barbershop`; reservas e fotos antigas mantêm associações
+opcionais nulas.
 
 Em bancos já existentes, aplique `npm run db:migrate:products` para vincular
 os produtos globais atuais a cada barbearia ativa antes de publicar a nova API.

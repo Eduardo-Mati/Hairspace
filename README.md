@@ -1,9 +1,10 @@
 # Hairspace
 
-Hairspace é um MVP de agendamento para várias barbearias. Clientes podem
-descobrir barbearias no mapa, consultar serviços e produtos e reservar um
-horário sem criar uma conta. Cada barbearia tem um painel administrativo para
-gerenciar reservas e personalizar o próprio perfil.
+Hairspace é um MVP para barbearias e salões. Clientes podem descobrir unidades
+e consultar serviços e produtos; a API também permite cadastro por telefone.
+Cada unidade tem admin próprio; profissionais e gerência geral têm papéis
+separados. A integração das novas contas e profissionais com a interface e o
+fluxo de agendamento será feita nas próximas fases.
 
 ## Funcionalidades
 
@@ -11,13 +12,16 @@ gerenciar reservas e personalizar o próprio perfil.
 - Agendamento com nome e telefone; confirmação consultável após a reserva.
 - Painel administrativo com acesso restrito à própria barbearia.
 - Personalização do nome e das cores de cada barbearia.
-- Portfólio compartilhado entre as barbearias.
+- Contas de cliente/profissional por telefone e autenticação administrativa
+  por e-mail na API.
+- Modelo de profissionais, serviços, horários e pausas por unidade.
+- Portfólio legado preservado, com associação opcional a profissionais.
 
 ## Tecnologias
 
 - **Frontend:** React 19, Vite, React Router e Leaflet/OpenStreetMap.
 - **Backend:** Node.js (ES modules), Express 5 e PostgreSQL com `pg`.
-- **Testes de API:** `node:test`.
+- **Testes de API e banco:** `node:test`, incluindo regressões de migration.
 
 ## Estrutura do repositório
 
@@ -66,6 +70,12 @@ Pré-requisitos: Node.js, npm e PostgreSQL local.
 
    O frontend usa `http://localhost:3000` como API padrão. Para outra URL,
    configure `VITE_API_URL` em `Frontend/.env`.
+
+   Para um banco local existente, aplique `npm run db:migrate:products` se a
+   migration de produtos ainda não tiver sido executada e depois
+   `npm run db:migrate:domain`, sempre após confirmar o destino e fazer backup.
+   Para provisionar a conta privada de gerência geral, use
+   `npm run db:create-manager` num terminal interativo.
 
 ## Verificação
 

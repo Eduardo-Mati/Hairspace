@@ -2,28 +2,37 @@
 
 ## Produto
 
-Hairspace é uma aplicação web para várias barbearias. O cliente escolhe uma
-barbearia no mapa, consulta seus serviços e produtos, agenda informando nome e
-telefone e recebe uma confirmação. Cada barbearia tem um admin que personaliza
-seu perfil e consulta ou altera o status das próprias reservas.
+Hairspace é uma aplicação web para barbearias e salões com unidades
+independentes. O cliente descobre unidades, consulta serviços e produtos e
+pode criar uma conta com telefone e senha. Cada unidade tem um admin; também
+há contas de profissionais e uma gerência geral provisionada de forma privada.
 
 ## Fluxos observados
 
-1. Escolher uma barbearia no mapa e consultar seus serviços e produtos; o
-   portfólio continua global.
-2. Selecionar um horário disponível e enviar nome, telefone, data, horário e
-   local.
-3. Consultar a confirmação usando o identificador e o código retornados pela
-   API.
-4. Autenticar o barbeiro em `/login` para as rotas administrativas da API.
+1. Escolher uma unidade no mapa e consultar seus serviços e produtos; as fotos
+   de portfólio existentes continuam preservadas.
+2. O fluxo de agendamento atual ainda registra nome e telefone sem associar uma
+   conta; a integração com contas e profissionais será feita nas próximas
+   fases.
+3. A API permite cadastrar clientes e autenticar clientes/profissionais por
+   telefone e senha. Admins e gerência geral autenticam por e-mail e senha; a
+   integração dessas contas à interface será feita nas próximas fases.
+4. Admins continuam limitados à própria unidade. Profissionais são associados
+   a uma unidade, serviços e horários; gerentes gerais são provisionados por
+   comando privado, sem cadastro público.
 
 ## Contratos e restrições
 
 - Frontend: React 19, Vite e React Router.
 - Backend: Node.js ESM, Express e PostgreSQL.
-- Serviços, reservas e produtos pertencem a uma barbearia; portfólio continua
-  global. O catálogo de produtos é somente de leitura no MVP.
-- Clientes não criam conta; informam nome e telefone ao solicitar uma reserva.
+- Serviços, reservas e produtos pertencem a uma unidade. Fotos de portfólio
+  antigas permanecem sem profissional associado até atribuição administrativa.
+- Contas de cliente guardam telefone único, senha e endereço opcional; e-mail
+  também é opcional para clientes e profissionais.
+- Reservas e fotos existentes não recebem vínculos de cliente/profissional
+  inferidos durante a migration.
+- Unidades podem ficar temporariamente sem admin enquanto a gerência geral
+  conclui a atribuição.
 - O banco impede reservas duplicadas para a mesma data e horário.
 - A configuração local usa variáveis de ambiente; segredos não entram no Git.
 - Não há requisito observado para troca de framework, ORM, banco, deploy ou

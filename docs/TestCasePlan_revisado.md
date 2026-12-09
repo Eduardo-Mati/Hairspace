@@ -1,12 +1,15 @@
 # Hairspace — Plano e Casos de Teste
 
-**Versão:** 1.2
-**Data:** 2026-11-26
+**Versão:** 1.3
+**Data:** 2026-12-09
 **Escopo:** Frontend React/Vite, API Express e PostgreSQL local multi-barbearias.
 
 ## 1. Objetivo
 
-Validar os fluxos críticos observados no produto: mapa e catálogo por barbearia, disponibilidade de horários, criação e consulta de agendamentos e autenticação administrativa. O plano também cobre validações de entrada, isolamento entre barbearias, autorização e os checks automatizados do projeto.
+Validar os fluxos críticos observados no produto: mapa e catálogo por unidade,
+disponibilidade, criação/consulta de agendamentos e autenticação por papel. O
+plano também cobre migrations aditivas, validações de entrada, isolamento entre
+unidades e checks automatizados.
 
 ## 2. Pré-condições
 
@@ -23,8 +26,17 @@ Validar os fluxos críticos observados no produto: mapa e catálogo por barbeari
    Pop-Location
    ```
 
+Para a suíte, inicialize o banco UTF-8 `hairspace_test` local com o schema
+atual usando `npm run db:reset`, depois de confirmar que a URL aponta para
+localhost e para esse banco. A migration automatizada usa schema isolado nesse
+banco e remove o schema de teste ao terminar.
+
 5. Backend iniciado com `Push-Location Backend; npm run dev`.
 6. Frontend iniciado com `Push-Location Frontend; npm run dev`.
+
+Em banco existente que já recebeu a migration de produtos, aplicar
+`npm run db:migrate:domain` após confirmar ambiente e backup. `db:reset` deve
+ser usado somente num banco local descartável.
 
 Para executar `npm test`, crie um banco UTF-8 local separado chamado
 `hairspace_test` e defina `DATABASE_URL` somente na sessão do terminal. A suíte
@@ -104,6 +116,15 @@ O usuário criado pelo seed deve ser usado somente em desenvolvimento. Não reut
 | TC-030 | Reserva multi-barbearia e duplicidade | Criar reserva válida com barbearia/serviço correspondentes e repetir a mesma data e horário | Primeira chamada HTTP 201; repetição HTTP 409; a reserva mantém a associação correta. |
 | TC-031 | Telefone acima do limite | Enviar mais de 11 dígitos no telefone ao criar uma reserva | HTTP 400; nenhuma reserva é inserida. O formulário aceita até 11 dígitos e remove caracteres não numéricos. |
 | TC-032 | Isolamento de produtos | Consultar produtos das barbearias A e B, omitir `barbershop_id` e informar ID inexistente | Cada consulta retorna apenas os produtos da unidade indicada; sem ID retorna HTTP 400 e barbearia inexistente HTTP 404. |
+| TC-033 | Cadastro de cliente | `POST /auth/register` com nome, telefone formatado, senha e e-mail/endereço opcionais | HTTP 201; papel é `client`, telefone é normalizado, senha é armazenada como hash e resposta contém JWT sem hash. |
+| TC-034 | Telefone duplicado | Registrar dois clientes com o mesmo telefone, incluindo formatos distintos | Primeiro cadastro HTTP 201; segundo HTTP 409; só uma conta permanece. |
+| TC-035 | E-mail opcional e duplicado | Registrar cliente sem e-mail; depois tentar cadastrar e-mail já usado com outra capitalização | Cadastro sem e-mail funciona; duplicidade normalizada retorna HTTP 409. |
+| TC-036 | Escalada de papel no cadastro público | Enviar `role=admin`, `professional` ou `general_manager` para `/auth/register` | HTTP 400; nenhuma conta privilegiada é criada. |
+| TC-037 | Login por papel | Cliente/profissional usam telefone; admin/gerente usam e-mail; tentar e-mail para cliente | Papéis usam somente o identificador autorizado; credenciais inválidas recebem HTTP 401. |
+| TC-038 | Isolamento de serviços por profissional | Associar profissional da unidade A a serviço da unidade B e reservar esse serviço com profissional A | O banco rejeita os vínculos cruzados; nenhum dado é alterado. |
+| TC-039 | Migration de domínio em dados legados | Executar migration em schema legado com usuários, unidade, reserva e foto; executar novamente | Registros permanecem; unidade antiga vira `barbershop`; reserva/foto ficam sem vínculos inventados; segunda execução não falha. |
+| TC-040 | Unidade sem admin | Criar unidade ativa com `owner_id` nulo e consultar lista/detalhe públicos | Registro permitido; unidade não aparece em `GET /barbershops` nem é consultável em `GET /barbershops/:id`. |
+| TC-041 | Provisionamento privado da gerência | Executar `db:create-manager` em terminal local e tentar sem terminal; tentar destino remoto sem confirmação | Conta é criada somente após prompts válidos; senha não aparece; modo não interativo/remoto não autorizado é recusado. A suíte automatizada verifica as recusas; o caminho interativo de sucesso permanece manual. |
 
 ## 5. Checks automatizados
 
@@ -137,6 +158,7 @@ Os comandos acima devem ser conferidos com os scripts e a estrutura reais dos di
 | Login administrativo | TC-020 a TC-022 |
 | Rotas administrativas e papéis | TC-023 a TC-026 |
 | Validação multi-barbearias | TC-027 a TC-030 |
+| Contas e migração de domínio | TC-033 a TC-041 |
 | Qualidade de build e dependências | Checks automatizados |
 
 ## 7. Registro de execução
@@ -149,6 +171,7 @@ Para cada execução, registrar data, ambiente, commit, executor, caso, status, 
 | 2026-11-26 | Windows, commit `bfe2aa4` | TC-023 a TC-030 e checks automatizados | Aprovado | `npm test`: 6/6; `db:reset`; lint, build, `node --check` e audits sem vulnerabilidades altas | PostgreSQL 17 temporário, local e UTF-8; cluster e dados descartáveis removidos. Teste detectou e corrigiu resposta desatualizada no PATCH de status. |
 | 2026-12-03 | Windows, worktree local | TC-031 e checks de regressão | Aprovado | `npm test`: 7/7; lint, build e `node --check` passaram | PostgreSQL 17 temporário localhost/hairspace_test UTF-8; cluster descartável removido. |
 | 2026-12-03 | Windows, branch `etapa-6-produtos-por-barbearia` | TC-004 e TC-032 | Aprovado | `npm test`: 8/8; seed: 20 produtos/5 barbearias; migração legada verificada duas vezes; lint, build e `node --check` passaram | PostgreSQL 17 temporário localhost/UTF-8; dados e clusters descartáveis removidos. |
+| 2026-12-09 | Windows, branch `melhoria-fase-2-modelo-dominio` | Regressões de contas/papéis, isolamento, unidade sem admin, migration e guardas do CLI (TC-033 a TC-040 automatizados; TC-041 parcial) | Aprovado | `npm test`: 16/16; `npm run db:reset`; `node --check` em todos os `.js` do Backend; `git diff --check` | PostgreSQL 17 temporário localhost/hairspace_test UTF-8. O fluxo interativo bem-sucedido do CLI não foi executado; frontend não foi alterado nesta fase. |
 
 **Status sugeridos:** Não executado, Aprovado, Reprovado, Bloqueado ou Não aplicável.
 
