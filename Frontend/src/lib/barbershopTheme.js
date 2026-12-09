@@ -1,5 +1,5 @@
-const DEFAULT_PRIMARY = '#C9A84C';
-const DEFAULT_ACCENT = '#d4b05c';
+const DEFAULT_PRIMARY = '#C7F36B';
+const DEFAULT_ACCENT = '#D7FF8B';
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 export function getBarbershopTheme(barbershop) {

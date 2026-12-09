@@ -49,7 +49,12 @@ export function PortfolioScreen() {
           <div className="portfolio__grid">
             {photos.map((photo) => (
               <button key={photo.id} className="portfolio__photo-btn" onClick={() => setSelected(photo)}>
-                <img src={photo.image_url} alt={photo.label} className="portfolio__photo-img" />
+                <img
+                  src={photo.image_url}
+                  alt={photo.label}
+                  className="portfolio__photo-img"
+                  loading="lazy"
+                />
                 <div className="portfolio__photo-hover" />
                 <div className="portfolio__photo-label"><p>{photo.label}</p></div>
               </button>
