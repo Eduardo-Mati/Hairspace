@@ -67,12 +67,13 @@ de confirmar que a URL da sessão aponta para localhost e para
 
 | Método | Rota | Auth | Descrição |
 |---|---|---|---|
+| GET | `/health` | não | Informa se a API está respondendo |
 | GET | `/barbershops` | não | Lista unidades ativas com admin atribuído, tipo e logo |
 | GET | `/barbershops/:id` | não | Detalha unidade ativa com admin, tipo, logo e serviços ativos |
+| GET | `/barbershops/:id/professionals?service_id=:id` | não | Lista profissionais ativos que atendem o serviço da unidade |
 | GET | `/services` | não | Lista serviços ativos de barbearias ativas |
-| GET | `/portfolio` | não | Lista as fotos do portfólio global |
+| GET | `/portfolio?barbershop_id=:id` | não | Lista o portfólio global ou as fotos da unidade indicada |
 | GET | `/products?barbershop_id=:id` | não | Lista produtos ativos da barbearia indicada |
-| GET | `/barbershops/:id/professionals?service_id=:id` | não | Lista profissionais ativos que atendem o serviço |
 | GET | `/bookings/available?barbershop_id=&service_id=&professional_id=&date=AAAA-MM-DD` | não | Retorna os horários calculados pela escala, pausas, indisponibilidades e reservas |
 | POST | `/bookings/home-estimate` | client | Calcula distância e taxa domiciliar aproximadas via OpenRouteService |
 | POST | `/bookings` | client | Cria reserva autenticada; nome/telefone vêm da conta, com preço e duração copiados |
@@ -83,20 +84,33 @@ de confirmar que a URL da sessão aponta para localhost e para
 | POST | `/auth/register` | não | Cadastra cliente por nome, telefone e senha; e-mail/endereço opcionais; retorna JWT e dados da conta sem hash |
 | POST | `/auth/login` | não | Cliente/profissional por telefone; admin/gerente geral por e-mail; retorna JWT com `id` e `role` |
 | GET | `/auth/me` | JWT | Retorna os dados públicos da conta autenticada |
+| PATCH | `/auth/me` | client | Atualiza nome e endereço da própria conta |
 | GET | `/admin/barbershop` | admin | Consulta a barbearia vinculada ao usuário autenticado |
 | PATCH | `/admin/barbershop` | admin | Atualiza nome, cores e parâmetros domiciliares permitidos |
 | GET | `/admin/bookings?date=AAAA-MM-DD` ou `?month=AAAA-MM` | admin | Lista reservas da própria unidade, incluindo propostas de remarcação |
 | PATCH | `/admin/bookings/:id/status` | admin | Confirma, recusa, conclui ou propõe remarcação; escopo é a própria unidade |
 | GET/POST | `/admin/professionals` | admin | Consulta equipe ou cria profissional com serviços, expediente e pausas |
+| PATCH | `/admin/professionals/:id` | admin | Atualiza profissional, vínculos de serviço, expediente e pausas da unidade |
+| GET/POST/PATCH | `/admin/services[/:id]` | admin | Lista, cria e atualiza serviços da própria unidade |
+| GET/POST/PATCH | `/admin/products[/:id]` | admin | Lista, cria e atualiza produtos da própria unidade |
+| GET | `/admin/portfolio` | admin | Lista fotos do portfólio administrado |
+| GET | `/admin/portfolio-professionals` | admin | Lista profissionais disponíveis para associação às fotos |
+| POST/PATCH/DELETE | `/admin/portfolio[/:id]` | admin | Cria, atualiza e remove fotos do portfólio da unidade |
 | GET | `/admin/earnings?month=AAAA-MM` | admin | Soma serviços concluídos da unidade, sem taxa de deslocamento |
 | GET | `/professional/bookings?month=AAAA-MM` | professional | Lista somente as reservas atribuídas ao profissional |
 | PATCH | `/professional/bookings/:id` | professional | Confirma, recusa, conclui ou propõe remarcação de reserva própria |
 | GET | `/professional/earnings?month=AAAA-MM` | professional | Soma serviços concluídos atribuídos ao profissional |
+| GET/POST | `/professional/unavailability` | professional | Consulta e registra indisponibilidades próprias |
+| DELETE | `/professional/unavailability/:id` | professional | Remove indisponibilidade própria futura |
 | GET | `/communication/notifications` | JWT | Lista notificações da conta autenticada |
 | PATCH | `/communication/notifications/:id/read` | JWT | Marca uma notificação como lida |
 | PATCH | `/communication/notifications/read-all` | JWT | Marca todas as notificações como lidas |
 | GET | `/communication/bookings/:bookingId/messages` | JWT | Lista conversa privada por reserva; participante deve ser cliente, profissional ou admin da unidade |
 | POST | `/communication/bookings/:bookingId/messages` | JWT | Envia mensagem privada; conversa é bloqueada depois de concluída, recusada ou cancelada |
+| GET | `/general-manager/barbershops` | general_manager | Lista unidades sem informações de clientes ou agenda |
+| GET | `/general-manager/admin-candidates` | general_manager | Lista contas admin disponíveis para associação |
+| POST | `/general-manager/barbershops` | general_manager | Cadastra unidade |
+| PATCH | `/general-manager/barbershops/:id` | general_manager | Atualiza unidade e/ou associa uma conta admin |
 
 Rotas protegidas exigem `Authorization: Bearer <token>`. Ausência ou
 invalidade do token responde 401; papel diferente de `admin` responde 403.
@@ -134,3 +148,8 @@ backup e confira o destino da conexão antes de executar a migração.
 
 Senha compartilhada: `HairspaceDevOnly2026!`. Essas credenciais servem somente
 para desenvolvimento local; nunca as use em produção.
+
+O seed não cria contas de cliente, profissional ou gerência geral. Clientes se
+cadastram em `/client/register`; o admin cria profissionais no painel da
+unidade e define telefone/senha inicial; a gerência geral é provisionada com
+`npm run db:create-manager`. Não há senha fixa para esses papéis.

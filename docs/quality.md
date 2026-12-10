@@ -7,7 +7,7 @@
 | `Push-Location Frontend; npm run lint; npm run build; Pop-Location` | Regras Oxlint e bundle de produção |
 | `Push-Location Backend; node --check index.js; Get-ChildItem src -Recurse -Filter *.js \| ForEach-Object { node --check $_.FullName }; Pop-Location` | Sintaxe de todos os módulos JS |
 | `Push-Location Backend; npm run db:reset; Pop-Location` | Recria schema e seed; o comando só aceita `DATABASE_URL` de localhost |
-| `Push-Location Backend; npm test; Pop-Location` | Testes HTTP de contas, papéis, perfil de cliente, agenda, catálogos e portfólios por unidade, gestão geral, indisponibilidade, chat isolado, notificações, estimativa mockada, ganhos, migrations repetíveis e guardas do CLI; exige `localhost/hairspace_test` |
+| `Push-Location Backend; npm test; Pop-Location` | Testes HTTP de contas, papéis, perfil de cliente, agenda, confirmação por código, catálogos e portfólios por unidade, gestão geral, indisponibilidade, chat isolado, notificações, estimativa mockada, ganhos, migrations repetíveis e guardas do CLI; exige `localhost/hairspace_test` |
 | `npm audit --omit=dev --audit-level=high` em cada aplicação | Vulnerabilidades de dependências de produção |
 
 Há testes HTTP de API e de migration com `node --test` em `Backend/test/`;
@@ -18,6 +18,13 @@ repetida. A estimativa domiciliar usa `fetch` mockado e não chama o provedor
 externo. Não há typecheck ou CI versionados. Não foi instalado
 ESLint/TypeScript apenas para satisfazer um checklist: Oxlint e JavaScript são
 as ferramentas existentes.
+
+Na validação de 2026-12-10, a suíte passou com 29/29 testes em um PostgreSQL
+17 descartável e local. O audit do Backend encontrou zero vulnerabilidades;
+o audit do Frontend reportou uma alta e uma moderada em `react-router` e
+`react-router-dom`. O build do Frontend passou com o aviso existente de bundle
+minificado acima de 500 kB. A atualização dessas dependências não foi incluída
+nesta revisão.
 
 ## Baseline e critérios
 

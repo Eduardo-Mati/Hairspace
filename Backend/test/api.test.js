@@ -820,6 +820,22 @@ test("valid booking is persisted and duplicate professional slot is rejected", a
   assert.equal(duplicate.response.status, 409);
 });
 
+test("booking confirmation requires the matching code", async () => {
+  const found = await request(`/bookings/${fixture.bookingA.id}?code=test-a`);
+  assert.equal(found.response.status, 200);
+  assert.equal(found.data.id, fixture.bookingA.id);
+  assert.equal(found.data.barbershop_id, fixture.shopA.id);
+
+  const missingCode = await request(`/bookings/${fixture.bookingA.id}`);
+  assert.equal(missingCode.response.status, 400);
+
+  const incorrectCode = await request(
+    `/bookings/${fixture.bookingA.id}?code=incorrect`
+  );
+  assert.equal(incorrectCode.response.status, 404);
+  assert.deepEqual(incorrectCode.data, { message: "Agendamento não encontrado." });
+});
+
 test("booking chat is isolated and notification is readable by the client", async () => {
   const clientToken = await login(fixture.client.phone, "phone");
   const professionalToken = await login(fixture.professionalUser.phone, "phone");

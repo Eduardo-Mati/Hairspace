@@ -12,12 +12,15 @@ há contas de profissionais e uma gerência geral provisionada de forma privada.
 1. Escolher uma unidade no mapa e consultar seus serviços e produtos; as fotos
    de portfólio existentes continuam preservadas.
 2. O cliente cria conta com telefone e senha, escolhe serviço, profissional,
-   data e horário disponíveis e acompanha o estado da reserva na própria conta.
+   data e horário disponíveis, acompanha o estado da reserva na própria conta
+   e pode reabrir a confirmação pelo link após atualizar a página.
 3. Para atendimento domiciliar, informa o endereço e recebe uma estimativa de
    rota e taxa; o endereço é enviado ao OpenRouteService para o cálculo.
 4. O admin gerencia perfis profissionais, serviços, produtos e portfólios da
-   própria unidade, além de configurar expedientes e pausas. Clientes e
-   profissionais acompanham mudanças de estado e propostas de remarcação.
+   própria unidade, além de configurar expedientes e pausas. Clientes,
+   profissionais e admins recebem notificações internas de novos agendamentos;
+   clientes e profissionais acompanham mudanças de estado e propostas de
+   remarcação.
 5. A API permite cadastrar clientes e autenticar clientes/profissionais por
    telefone e senha. Admins e gerência geral autenticam por e-mail e senha; a
    interface inclui áreas próprias para clientes, profissionais e admins.
