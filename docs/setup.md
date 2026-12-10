@@ -2,7 +2,7 @@
 
 ## Fonte e contexto
 
-- Data da revisão: 2026-12-09.
+- Data da revisão: 2026-12-10.
 - Toolkit consultado: `vibe-coding-toolkit`, revisão
   `21b68679679c11184f49c23168852014bf6dde8b`.
 - Projeto: Hairspace; cliente principal: VS Code com Copilot SDK.
@@ -37,12 +37,13 @@
 | Item | Estado | Evidência |
 |---|---|---|
 | Frontend lint | Validado após mudança | `npm run lint` |
-| Frontend build | Validado | `npm run build` |
+| Frontend build | Validado com aviso | `npm run build`; bundle JS minificado de 507,60 kB excede o limite informativo de 500 kB |
 | Backend sintaxe | Validado | `node --check` em `index.js` e `src/` |
 | Banco/schema e migration de domínio | Validado em banco descartável | `npm run db:reset`; suíte automatizada executou a migration duas vezes em schema isolado e preservou os registros legados |
-| API, agenda, comunicação e migrations | Validado | `npm test`: 24/24 testes em PostgreSQL 17 temporário `localhost/hairspace_test`; nenhum banco remoto foi usado |
-| Fluxo browser | Validado | Playwright visível percorreu mapa, cadastro de cliente, seleção de profissional/data/horário e tela de confirmação; gravação WebM guardada no diretório da sessão |
-| Auditoria de dependências | Validada | `npm audit --omit=dev --audit-level=high` passou em Frontend e Backend após atualização transitiva compatível |
+| API, agenda, comunicação e migrations | Validado | `node --test`: 29/29 testes em PostgreSQL 17 temporário `127.0.0.1/hairspace_test`; cluster e dados descartáveis removidos |
+| Regressão de confirmação por código | Validado | Teste HTTP cobre código correto (200), ausente (400) e incorreto (404), sem expor dados |
+| Fluxo browser nesta revisão | Não executado | Frontend e API não estavam em execução; a mudança de fase foi documental e de cobertura HTTP |
+| Auditoria de dependências | Parcial, risco pendente | Backend: 0 vulnerabilidades; Frontend: `npm audit --omit=dev --audit-level=high` encontrou uma vulnerabilidade alta e uma moderada em `react-router`/`react-router-dom` |
 | CI | Não executado | Workflow não observado |
 
 ## Manutenção

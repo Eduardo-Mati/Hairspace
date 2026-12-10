@@ -77,10 +77,39 @@ Pré-requisitos: Node.js, npm e PostgreSQL local.
    O frontend usa `http://localhost:3000` como API padrão. Para outra URL,
    configure `VITE_API_URL` em `Frontend/.env`.
 
+4. Com o backend e o frontend iniciados e o seed local aplicado, use as contas
+   de admin das unidades em `http://localhost:5173/login`:
+
+   | Unidade | E-mail |
+   |---|---|
+   | Barbearia Horizonte | `admin.horizonte@hairspace.test` |
+   | Navalha Fina | `admin.navalha@hairspace.test` |
+   | Ponto e Corte | `admin.pontoecorte@hairspace.test` |
+   | Casa do Barbeiro | `admin.casa@hairspace.test` |
+   | Oficina da Barba | `admin.oficina@hairspace.test` |
+
+   A senha compartilhada é `HairspaceDevOnly2026!`. São contas admin de
+   barbearia, não de gerência geral; use essas credenciais somente localmente.
+
+   - **Gerência geral:** não há conta pré-criada no seed. Em `Backend`, execute
+     `npm run db:create-manager` e informe nome, e-mail e senha no terminal;
+     depois, entre em `/login`.
+   - **Cliente:** não há conta de demonstração no seed. Crie uma em
+     `http://localhost:5173/client/register` e entre em
+     `http://localhost:5173/client/login` com o telefone e a senha escolhidos.
+   - **Profissional:** não há conta de demonstração no seed. Entre como admin,
+     cadastre o profissional no painel da unidade em “Profissionais e
+     expedientes”, definindo telefone e senha inicial; depois, entre em
+     `http://localhost:5173/professional/login`.
+
+   Nunca use as credenciais de desenvolvimento em produção. Mais detalhes do
+   seed estão em [`Backend/README.md`](./Backend/README.md).
+
    Para um banco local existente, aplique `npm run db:migrate:products` se a
    migration de produtos ainda não tiver sido executada e depois
-   `npm run db:migrate:domain` e `npm run db:migrate:scheduling`, sempre após
-   confirmar o destino e fazer backup.
+   `npm run db:migrate:domain`, `npm run db:migrate:scheduling` e
+   `npm run db:migrate:communication`, sempre após confirmar o destino e fazer
+   backup.
    Para provisionar a conta privada de gerência geral, use
    `npm run db:create-manager` num terminal interativo.
 

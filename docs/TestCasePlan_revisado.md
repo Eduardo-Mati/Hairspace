@@ -1,15 +1,16 @@
 # Hairspace — Plano e Casos de Teste
 
-**Versão:** 1.4
-**Data:** 2026-12-09
+**Versão:** 1.5
+**Data:** 2026-12-10
 **Escopo:** Frontend React/Vite, API Express e PostgreSQL local multi-barbearias.
 
 ## 1. Objetivo
 
 Validar os fluxos críticos observados no produto: mapa e catálogo por unidade,
-disponibilidade, criação/consulta de agendamentos e autenticação por papel. O
-plano também cobre migrations aditivas, validações de entrada, isolamento entre
-unidades e checks automatizados.
+disponibilidade, criação/consulta de agendamentos, perfil de cliente,
+notificações e autenticação por papel. O plano também cobre migrations
+aditivas, validações de entrada, isolamento entre unidades e checks
+automatizados.
 
 ## 2. Pré-condições
 
@@ -97,7 +98,7 @@ O usuário criado pelo seed deve ser usado somente em desenvolvimento. Não reut
 | ID | Caso | Passos | Resultado esperado |
 |---|---|---|---|
 | TC-017 | Consultar reserva com código | Usar `GET /bookings/:id?code=...` com dados retornados na criação | HTTP 200 e detalhes autorizados, incluindo unidade e serviço. |
-| TC-018 | Código ausente/incorreto | Consultar o mesmo ID sem código ou com código errado | HTTP 404; dados da reserva não são expostos. |
+| TC-018 | Código ausente/incorreto | Consultar o mesmo ID sem código ou com código errado | Sem código: HTTP 400; código incorreto: HTTP 404; dados da reserva não são expostos. |
 | TC-019 | Tela de confirmação | Concluir agendamento pelo frontend | Tela exibe barbearia, serviço, profissional, valores e estado correto. |
 
 ### 4.4 Autenticação e autorização
@@ -134,6 +135,9 @@ O usuário criado pelo seed deve ser usado somente em desenvolvimento. Não reut
 | TC-047 | Disponibilidade por profissional | Consultar profissional com expediente, pausa e reserva existente | Horários bloqueados não aparecem como disponíveis; slots são calculados pela API e respeitam a duração do serviço. |
 | TC-048 | Chat privado por reserva | Cliente, profissional atribuído e usuário alheio acessam `GET/POST /communication/bookings/:id/messages` | Participantes autorizados trocam mensagens; usuário alheio recebe 404; mensagens são bloqueadas após cancelamento, recusa ou conclusão. |
 | TC-049 | Notificações e leitura | Criar reserva e consultar notificações como cliente/profissional | Conta recebe notificação persistida da própria reserva; marcação individual usa escopo do usuário; usuário alheio não vê nem altera a notificação. |
+| TC-050 | Atualização do perfil do cliente | Cliente atualiza nome/endereço em `PATCH /auth/me` e consulta `GET /auth/me`; tenta enviar campo não permitido | Alterações são persistidas apenas na conta autenticada; campos extras recebem HTTP 400. |
+| TC-051 | Portfólio por unidade | Consultar `GET /portfolio?barbershop_id=:id` para unidades diferentes e sem filtro | Cada unidade retorna somente fotos de profissionais ativos dela; sem filtro, fotos legadas sem profissional são preservadas. |
+| TC-052 | Notificação de novo agendamento | Cliente cria reserva atribuída a profissional; cliente, profissional e admin consultam notificações | Os três papéis autorizados recebem notificação da reserva, com “Novo agendamento” para profissional e admin. |
 
 ## 5. Checks automatizados
 
@@ -170,6 +174,7 @@ Os comandos acima devem ser conferidos com os scripts e a estrutura reais dos di
 | Contas e migração de domínio | TC-033 a TC-041 |
 | Disponibilidade, ciclo de reserva e horário | TC-006 a TC-016, TC-038, TC-042 a TC-044, TC-047 |
 | Atendimento domiciliar e ganhos | TC-045 a TC-046 |
+| Perfil, portfólio por unidade e avisos de reserva | TC-050 a TC-052 |
 | Qualidade de build e dependências | Checks automatizados |
 
 ## 7. Registro de execução
@@ -184,6 +189,7 @@ Para cada execução, registrar data, ambiente, commit, executor, caso, status, 
 | 2026-12-03 | Windows, branch `etapa-6-produtos-por-barbearia` | TC-004 e TC-032 | Aprovado | `npm test`: 8/8; seed: 20 produtos/5 barbearias; migração legada verificada duas vezes; lint, build e `node --check` passaram | PostgreSQL 17 temporário localhost/UTF-8; dados e clusters descartáveis removidos. |
 | 2026-12-09 | Windows, branch `melhoria-fase-2-modelo-dominio` | Regressões de contas/papéis, isolamento, unidade sem admin, migration e guardas do CLI (TC-033 a TC-040 automatizados; TC-041 parcial) | Aprovado | `npm test`: 16/16; `npm run db:reset`; `node --check` em todos os `.js` do Backend; `git diff --check` | PostgreSQL 17 temporário localhost/hairspace_test UTF-8. O fluxo interativo bem-sucedido do CLI não foi executado; frontend não foi alterado nesta fase. |
 | 2026-12-09 | Windows, branch `melhoria-fase-3-agenda-reservas` | Agenda por profissional, contas, reservas, remarcação, estimativa mockada, ganhos e migrations | Aprovado | `npm test`: 23/23; `npm run db:reset` somente em `localhost/hairspace_test`; lint, build, `node --check` e demonstração browser do mapa à confirmação | PostgreSQL 17 temporário localhost/UTF-8; OpenRouteService foi mockado nos testes; fixtures e senha do cliente eram fictícios/temporários. |
+| 2026-12-10 | Windows, branch `melhoria-fase-7-regressao-fechamento` | Regressão da confirmação por código e casos automatizados TC-050 a TC-052, além dos checks | Testes e checks estáticos aprovados; audit parcial | `node --test`: 29/29; lint, build, `node --check` em `index.js` e 40 módulos de `src/` | PostgreSQL 17 temporário em `127.0.0.1/hairspace_test`, criado e removido. Audit Backend: 0; Frontend: 1 alta e 1 moderada em `react-router`/`react-router-dom`. Browser não executado. |
 
 **Status sugeridos:** Não executado, Aprovado, Reprovado, Bloqueado ou Não aplicável.
 
@@ -193,4 +199,4 @@ Para cada execução, registrar data, ambiente, commit, executor, caso, status, 
 - Executar os casos manuais restantes usando banco de teste descartável.
 - Executar a validação do fluxo principal no navegador.
 - Testar concorrência no TC-015 e confirmar a proteção contra duplicidade no banco.
-- Registrar os resultados de casos ainda não cobertos após execução.
+- Avaliar a atualização segura de `react-router`/`react-router-dom` para corrigir o audit do Frontend.
