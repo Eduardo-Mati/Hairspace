@@ -16,8 +16,12 @@ export function AdminAuthProvider({ children }) {
   }, []);
 
   const login = useCallback((data) => {
-    if (typeof data?.token !== 'string' || !data.token || data.user?.role !== 'admin') {
-      throw new Error('Esta área está disponível somente para administradores.');
+    if (
+      typeof data?.token !== 'string'
+      || !data.token
+      || !['admin', 'general_manager'].includes(data.user?.role)
+    ) {
+      throw new Error('Esta área está disponível somente para administradores e gerência geral.');
     }
 
     const adminSession = { token: data.token, user: data.user };

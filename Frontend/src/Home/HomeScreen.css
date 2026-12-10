@@ -44,6 +44,8 @@
 .map-screen__nav {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: clamp(14px, 3vw, 32px);
 }
 
@@ -136,6 +138,38 @@
 
 .map-screen__search input::placeholder {
   color: var(--color-faint);
+}
+
+.map-screen__type-filter {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.map-screen__type-filter select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  outline: none;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.map-screen__type-filter select:focus {
+  border-color: var(--color-accent);
+}
+
+.map-screen__filter-error {
+  margin-top: 9px;
+  color: #e58b8b;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .map-screen__results-heading {
@@ -376,6 +410,8 @@
 @media (max-width: 760px) {
   .home__header {
     min-height: 68px;
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .home__logo-icon {
@@ -388,7 +424,9 @@
   }
 
   .map-screen__nav {
-    gap: 14px;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 8px 14px;
   }
 
   .map-screen__nav button {

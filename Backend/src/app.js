@@ -11,6 +11,7 @@ import barbershopsRoutes from "./routes/barbershops.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import professionalRoutes from "./routes/professional.routes.js";
 import communicationRoutes from "./routes/communication.routes.js";
+import generalManagerRoutes from "./routes/general-manager.routes.js";
 import { errorHandler } from "./middlewares/errorHandler.middleware.js";
 
 dotenv.config();
@@ -31,6 +32,7 @@ app.use("/barbershops", barbershopsRoutes);
 app.use("/admin", adminRoutes);
 app.use("/professional", professionalRoutes);
 app.use("/communication", communicationRoutes);
+app.use("/general-manager", generalManagerRoutes);
 
 app.use(errorHandler);
 

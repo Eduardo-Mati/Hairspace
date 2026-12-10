@@ -59,6 +59,22 @@
   gap: 14px;
 }
 
+.portfolio__empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 48px 20px;
+  border: 1px dashed var(--color-border);
+  border-radius: 16px;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.portfolio__empty svg {
+  color: var(--color-accent);
+}
+
 .portfolio__photo-btn {
   position: relative;
   aspect-ratio: 4 / 3;
@@ -105,7 +121,7 @@
   transform: translateY(-2px);
 }
 
-.portfolio__photo-label p {
+.portfolio__photo-label span {
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 700;
@@ -121,6 +137,16 @@
   z-index: 50;
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  padding: 12px;
+}
+
+.lightbox__dialog {
+  display: flex;
+  width: min(100%, 900px);
+  max-height: 100%;
+  flex-direction: column;
+  align-self: center;
 }
 
 .lightbox__header {
@@ -148,6 +174,7 @@
 }
 
 .lightbox__img-wrap {
+  min-height: 0;
   flex: 1;
   display: flex;
   align-items: center;
@@ -156,7 +183,7 @@
 }
 
 .lightbox__img {
-  max-height: 65vh;
+  max-height: min(65vh, 680px);
   width: 100%;
   object-fit: contain;
   border-radius: 16px;
@@ -164,43 +191,45 @@
 
 .lightbox__actions {
   padding: 24px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
 }
 
-.lightbox__whatsapp {
-  width: 100%;
-  display: flex;
+.portfolio__action,
+.portfolio__cta button {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  background: #25D366;
-  color: #fff;
-  padding: 14px;
+  gap: 9px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 16px;
   border-radius: var(--radius-pill);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  transition: background 0.2s, transform 0.1s;
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font-size: 13px;
+  font-weight: 800;
 }
 
-.lightbox__whatsapp:hover {
-  background: #22c35e;
+.portfolio__action:hover,
+.portfolio__cta button:hover {
+  filter: brightness(1.08);
 }
 
-.lightbox__whatsapp:active {
-  transform: scale(0.98);
+.portfolio__cta {
+  position: sticky;
+  bottom: 0;
+  padding: 12px clamp(16px, 3vw, 32px) max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border);
+  background: rgb(23 23 23 / 94%);
+  backdrop-filter: blur(12px);
 }
 
-.lightbox__book-link {
-  text-align: center;
-  font-family: var(--font-sans);
-  font-size: 14px;
-  color: var(--color-gold);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.portfolio__photo-btn:focus-visible,
+.portfolio .screen-back-btn:focus-visible,
+.lightbox__close:focus-visible,
+.portfolio__action:focus-visible,
+.portfolio__cta button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
 }
 
 @media (max-width: 480px) {

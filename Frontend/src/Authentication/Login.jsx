@@ -12,8 +12,8 @@ export function LoginScreen() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (session?.user?.role === 'admin') {
-    return <Navigate to="/admin" replace />;
+  if (session?.user?.role === 'admin' || session?.user?.role === 'general_manager') {
+    return <Navigate to={session.user.role === 'admin' ? '/admin' : '/general-manager'} replace />;
   }
 
   const handleLogin = async (event) => {
@@ -24,7 +24,7 @@ export function LoginScreen() {
     try {
       const data = await api.login({ email, password });
       login(data);
-      navigate('/admin', { replace: true });
+      navigate(data.user.role === 'admin' ? '/admin' : '/general-manager', { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -39,7 +39,7 @@ export function LoginScreen() {
         <p className="login-card__eyebrow">Área administrativa</p>
         <h1 id="login-title">Acesse sua barbearia</h1>
         <p className="login-card__description">
-          Entre com a conta de administrador vinculada à sua barbearia.
+          Entre com a conta administrativa ou de gerência geral.
         </p>
 
         <form className="login-form" onSubmit={handleLogin}>

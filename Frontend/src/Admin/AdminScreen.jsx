@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, Check, LogOut, Palette, Users, X } from 'lucide-react';
+import {
+  Bell,
+  CalendarDays,
+  Check,
+  LogOut,
+  Palette,
+  Scissors,
+  Users,
+  X,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAdminAuth } from '../Authentication/useAdminAuth';
 import { api } from '../lib/api';
 import { formatPrice } from '../lib/format';
 import { AdminProfessionalsPanel } from './AdminProfessionalsPanel';
+import { AdminCatalogPanel } from './AdminCatalogPanel';
 import './AdminScreen.css';
 
 const STATUS_LABELS = {
@@ -113,6 +123,8 @@ export function AdminScreen() {
   const [date, setDate] = useState(getToday);
   const selectedMonth = date.slice(0, 7);
   const [bookings, setBookings] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(true);
   const [earnings, setEarnings] = useState(null);
   const [proposalDrafts, setProposalDrafts] = useState({});
   const [shopLoading, setShopLoading] = useState(true);
@@ -121,6 +133,7 @@ export function AdminScreen() {
   const [dayError, setDayError] = useState('');
   const [statusError, setStatusError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [notificationError, setNotificationError] = useState('');
   const [updatingBooking, setUpdatingBooking] = useState(false);
   const [savingCustomization, setSavingCustomization] = useState(false);
   const [customizationError, setCustomizationError] = useState('');
@@ -133,6 +146,36 @@ export function AdminScreen() {
     }
     setError(err.message);
   }, [logout]);
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      setNotifications(await api.getNotifications('admin'));
+      setNotificationError('');
+    } catch (err) {
+      handleAdminError(err, setNotificationError);
+    } finally {
+      setNotificationsLoading(false);
+    }
+  }, [handleAdminError]);
+
+  useEffect(() => {
+    loadNotifications();
+    const intervalId = window.setInterval(loadNotifications, 30000);
+    return () => window.clearInterval(intervalId);
+  }, [loadNotifications]);
+
+  const markNotificationRead = async (notification) => {
+    try {
+      await api.markNotificationRead(notification.id, 'admin');
+      setNotifications((current) => current.map((item) => (
+        item.id === notification.id
+          ? { ...item, read_at: item.read_at || new Date().toISOString() }
+          : item
+      )));
+    } catch (err) {
+      handleAdminError(err, setNotificationError);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -289,6 +332,40 @@ export function AdminScreen() {
           {barbershop?.address && <span>{barbershop.address}</span>}
         </div>
 
+        <section className="admin-notifications" aria-label="Notificações da unidade">
+          <div className="admin-notifications__heading">
+            <h2>
+              <Bell size={17} aria-hidden="true" />
+              Notificações
+              {notifications.some((item) => !item.read_at) && (
+                <span>{notifications.filter((item) => !item.read_at).length}</span>
+              )}
+            </h2>
+            <button type="button" onClick={loadNotifications}>Atualizar</button>
+          </div>
+          {notificationError && (
+            <p className="admin-notifications__error" role="alert">{notificationError}</p>
+          )}
+          {notificationsLoading && (
+            <p className="admin-notifications__empty">Carregando notificações...</p>
+          )}
+          {!notificationsLoading && !notificationError && notifications.length === 0 && (
+            <p className="admin-notifications__empty">Nenhuma notificação no momento.</p>
+          )}
+          {!notificationError && notifications.slice(0, 5).map((notification) => (
+            <button
+              key={notification.id}
+              type="button"
+              className={`admin-notifications__item${notification.read_at ? '' : ' is-unread'}`}
+              aria-label={`Marcar como lida: ${notification.title}`}
+              onClick={() => markNotificationRead(notification)}
+            >
+              <strong>{notification.title}</strong>
+              <span>{notification.body}</span>
+            </button>
+          ))}
+        </section>
+
         <nav className="admin-tabs" aria-label="Seções administrativas">
           <button
             type="button"
@@ -321,6 +398,15 @@ export function AdminScreen() {
           >
             <Users size={16} />
             Profissionais
+          </button>
+          <button
+            type="button"
+            className={activeTab === 'catalog' ? 'admin-tabs__tab is-active' : 'admin-tabs__tab'}
+            aria-pressed={activeTab === 'catalog'}
+            onClick={() => setActiveTab('catalog')}
+          >
+            <Scissors size={16} />
+            Catálogos
           </button>
         </nav>
 
@@ -488,6 +574,10 @@ export function AdminScreen() {
 
         {!shopLoading && !shopError && activeTab === 'professionals' && barbershop && (
           <AdminProfessionalsPanel barbershop={barbershop} onError={handleAdminError} />
+        )}
+
+        {!shopLoading && !shopError && activeTab === 'catalog' && (
+          <AdminCatalogPanel onError={handleAdminError} />
         )}
 
         {!shopLoading && !shopError && activeTab === 'customize' && draft && (

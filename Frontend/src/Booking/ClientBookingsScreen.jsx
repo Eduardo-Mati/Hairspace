@@ -32,6 +32,8 @@ export function ClientBookingsScreen() {
   const [message, setMessage] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
   const [notifications, setNotifications] = useState([]);
+  const [notificationError, setNotificationError] = useState('');
+  const [notificationLoading, setNotificationLoading] = useState(true);
   const [messages, setMessages] = useState({});
   const [messageDrafts, setMessageDrafts] = useState({});
 
@@ -51,8 +53,12 @@ export function ClientBookingsScreen() {
   useEffect(() => {
     loadBookings();
     api.getNotifications('client')
-      .then(setNotifications)
-      .catch(() => setNotifications([]));
+      .then((data) => {
+        setNotifications(data);
+        setNotificationError('');
+      })
+      .catch((loadError) => setNotificationError(loadError.message))
+      .finally(() => setNotificationLoading(false));
     const intervalId = window.setInterval(() => loadBookings(), 30000);
     return () => window.clearInterval(intervalId);
   }, [loadBookings]);
@@ -85,8 +91,11 @@ export function ClientBookingsScreen() {
   useEffect(() => {
     const intervalId = window.setInterval(() => {
       api.getNotifications('client')
-        .then(setNotifications)
-        .catch(() => undefined);
+        .then((data) => {
+          setNotifications(data);
+          setNotificationError('');
+        })
+        .catch((loadError) => setNotificationError(loadError.message));
     }, 30000);
     return () => window.clearInterval(intervalId);
   }, []);
@@ -131,6 +140,7 @@ export function ClientBookingsScreen() {
       <header className="client-bookings__header">
         <Link to="/" aria-label="Voltar ao mapa"><ArrowLeft size={18} /> Mapa</Link>
         <div>
+          <Link to="/client/profile">Meu perfil</Link>
           <span className="client-bookings__notifications" title="Notificações">
             <Bell size={16} />
             {notifications.filter((item) => !item.read_at).length > 0 && (
@@ -160,27 +170,33 @@ export function ClientBookingsScreen() {
           </button>
         </div>
 
-        {notifications.length > 0 && (
-          <section className="client-bookings__notifications-panel" aria-label="Notificações">
-            {notifications.slice(0, 3).map((notification) => (
-              <button
-                key={notification.id}
-                type="button"
-                className={!notification.read_at ? 'is-unread' : ''}
-                onClick={() => {
-                  api.markNotificationRead(notification.id, 'client')
-                    .then(() => setNotifications((current) => current.map((item) => (
-                      item.id === notification.id ? { ...item, read_at: new Date().toISOString() } : item
-                    ))))
-                    .catch(() => undefined);
-                }}
-              >
-                <strong>{notification.title}</strong>
-                <span>{notification.body}</span>
-              </button>
-            ))}
-          </section>
-        )}
+        <section className="client-bookings__notifications-panel" aria-label="Notificações">
+          <h2>Notificações</h2>
+          {notificationError && (
+            <p className="client-bookings__error" role="alert">{notificationError}</p>
+          )}
+          {notificationLoading && <p>Carregando notificações...</p>}
+          {!notificationLoading && !notificationError && notifications.length === 0 && (
+            <p>Você ainda não tem notificações.</p>
+          )}
+          {!notificationError && notifications.length > 0 && notifications.slice(0, 3).map((notification) => (
+            <button
+              key={notification.id}
+              type="button"
+              className={!notification.read_at ? 'is-unread' : ''}
+              onClick={() => {
+                api.markNotificationRead(notification.id, 'client')
+                  .then(() => setNotifications((current) => current.map((item) => (
+                    item.id === notification.id ? { ...item, read_at: new Date().toISOString() } : item
+                  ))))
+                  .catch((markError) => setNotificationError(markError.message));
+              }}
+            >
+              <strong>{notification.title}</strong>
+              <span>{notification.body}</span>
+            </button>
+          ))}
+        </section>
 
         {message && <p className="client-bookings__message" role="status">{message}</p>}
         {error && <p className="client-bookings__error" role="alert">{error}</p>}

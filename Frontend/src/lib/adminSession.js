@@ -17,7 +17,7 @@ export function readAdminSession() {
   if (
     typeof session?.token !== 'string'
     || !session.token
-    || session.user?.role !== 'admin'
+    || !['admin', 'general_manager'].includes(session.user?.role)
   ) {
     window.localStorage.removeItem(STORAGE_KEY);
     return null;

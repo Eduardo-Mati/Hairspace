@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useProfessionalAuth } from '../Authentication/useProfessionalAuth';
 import { api } from '../lib/api';
 import { formatPrice } from '../lib/format';
+import { ProfessionalAvailabilityPanel } from './ProfessionalAvailabilityPanel';
 import './ProfessionalScreen.css';
 
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -477,6 +478,7 @@ export function ProfessionalScreen() {
             </div>
           </section>
         </div>
+        <ProfessionalAvailabilityPanel month={month} />
       </section>
     </main>
   );

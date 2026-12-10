@@ -134,7 +134,7 @@ async function request(path, { method = "GET", body, token } = {}) {
     headers,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  const data = await response.json();
+  const data = response.status === 204 ? null : await response.json();
   return { response, data };
 }
 
@@ -199,6 +199,12 @@ beforeEach(async () => {
      RETURNING id`,
     ["https://example.test/legacy-photo.jpg", "Foto legada", 1]
   );
+  const { rows: assignedPhotoRows } = await pool.query(
+    `INSERT INTO portfolio_photos (image_url, label, sort_order, professional_id)
+     VALUES ($1, $2, $3, $4)
+     RETURNING id`,
+    ["https://example.test/shop-a-photo.jpg", "Corte da unidade A", 1, professionalRows[0].id]
+  );
   const bookingA = await insertBooking(shopA.id, serviceA.id, "Cliente da A", "09:00", "test-a");
   const bookingB = await insertBooking(shopB.id, serviceB.id, "Cliente da B", "09:00", "test-b");
 
@@ -217,6 +223,7 @@ beforeEach(async () => {
     productA,
     productB,
     portfolioPhotoId: photoRows[0].id,
+    assignedPortfolioPhotoId: assignedPhotoRows[0].id,
     bookingA,
     bookingB,
   };
@@ -348,6 +355,48 @@ test("client registration allows an omitted email but requires a valid phone and
     body: { name: "Senha curta", phone: "11999990054", password: "short" },
   });
   assert.equal(shortPassword.response.status, 400);
+});
+
+test("clients can update only their own name and address", async () => {
+  const missingToken = await request("/auth/me", {
+    method: "PATCH",
+    body: { name: "Sem sessão" },
+  });
+  assert.equal(missingToken.response.status, 401);
+
+  const token = await login(fixture.client.phone, "phone");
+  const updated = await request("/auth/me", {
+    method: "PATCH",
+    token,
+    body: { name: "Cliente atualizado", address: "Rua Nova, 42" },
+  });
+  assert.equal(updated.response.status, 200);
+  assert.equal(updated.data.name, "Cliente atualizado");
+  assert.equal(updated.data.address, "Rua Nova, 42");
+  assert.equal(updated.data.phone, fixture.client.phone);
+  assert.equal(updated.data.email, fixture.client.email);
+
+  const invalid = await request("/auth/me", {
+    method: "PATCH",
+    token,
+    body: { phone: "11999990099" },
+  });
+  assert.equal(invalid.response.status, 400);
+
+  const longAddress = await request("/auth/me", {
+    method: "PATCH",
+    token,
+    body: { address: "x".repeat(501) },
+  });
+  assert.equal(longAddress.response.status, 400);
+
+  const adminToken = await login(fixture.adminA.email);
+  const forbidden = await request("/auth/me", {
+    method: "PATCH",
+    token: adminToken,
+    body: { name: "Não deve alterar" },
+  });
+  assert.equal(forbidden.response.status, 403);
 });
 
 test("phone and email login are limited to their assigned account roles", async () => {
@@ -666,6 +715,19 @@ test("legacy portfolio photos are returned without an inferred professional", as
     sort_order: 1,
     professional_id: null,
   }]);
+
+  const scoped = await request(`/portfolio?barbershop_id=${fixture.shopA.id}`);
+  assert.equal(scoped.response.status, 200);
+  assert.deepEqual(scoped.data.map((photo) => photo.id), [fixture.assignedPortfolioPhotoId]);
+  assert.equal(scoped.data[0].barbershop_id, fixture.shopA.id);
+  assert.equal(scoped.data[0].professional_name, "Profissional A");
+  const otherShop = await request(`/portfolio?barbershop_id=${fixture.shopB.id}`);
+  assert.deepEqual(otherShop.data, []);
+
+  const invalid = await request("/portfolio?barbershop_id=invalid");
+  assert.equal(invalid.response.status, 400);
+  const missing = await request("/portfolio?barbershop_id=999999");
+  assert.equal(missing.response.status, 404);
 });
 
 test("active barbershops without an owner remain hidden from public endpoints", async () => {
@@ -820,6 +882,19 @@ test("booking chat is isolated and notification is readable by the client", asyn
   });
   assert.equal(notifications.response.status, 200);
   assert.ok(notifications.data.some((item) => item.booking_id === created.data.id));
+
+  const professionalNotifications = await request("/communication/notifications", {
+    token: professionalToken,
+  });
+  assert.ok(professionalNotifications.data.some(
+    (item) => item.booking_id === created.data.id && item.title === "Novo agendamento"
+  ));
+  const adminNotifications = await request("/communication/notifications", {
+    token: adminToken,
+  });
+  assert.ok(adminNotifications.data.some(
+    (item) => item.booking_id === created.data.id && item.title === "Novo agendamento"
+  ));
 });
 
 test("home estimate and booking snapshot use mocked route distance and shop fee", async () => {
@@ -891,4 +966,219 @@ test("home estimate and booking snapshot use mocked route distance and shop fee"
     if (previousKey === undefined) delete process.env.OPENROUTESERVICE_API_KEY;
     else process.env.OPENROUTESERVICE_API_KEY = previousKey;
   }
+});
+
+test("general manager manages units and admin links without accessing booking details", async () => {
+  const token = await login(fixture.generalManager.email);
+  const deniedAdminRoute = await request(`/admin/bookings?date=${testDate}`, { token });
+  assert.equal(deniedAdminRoute.response.status, 403);
+
+  const unitList = await request("/general-manager/barbershops", { token });
+  assert.equal(unitList.response.status, 200);
+  assert.ok(unitList.data.some((shop) => shop.id === fixture.unassignedShopId));
+  assert.equal("client_name" in unitList.data[0], false);
+  assert.equal("booking_date" in unitList.data[0], false);
+  assert.equal("bookings" in unitList.data[0], false);
+  assert.equal("owner_name" in unitList.data[0], false);
+  assert.equal("owner_email" in unitList.data[0], false);
+  const passwordHash = await bcrypt.hash(testPassword, 4);
+  const availableAdmin = await insertUser(
+    "Admin disponível",
+    "available-admin@test.local",
+    "admin",
+    passwordHash,
+  );
+  const candidates = await request("/general-manager/admin-candidates", { token });
+  assert.equal(candidates.response.status, 200);
+  assert.deepEqual(candidates.data, [{ id: availableAdmin.id, assigned_barbershop_id: null }]);
+  const created = await request("/general-manager/barbershops", {
+    method: "POST",
+    token,
+    body: {
+      name: "Unidade gerenciada",
+      address: "Rua de teste, 99, Curitiba - PR",
+      business_type: "salon",
+      logo_url: "https://example.test/logo.png",
+      latitude: -25.43,
+      longitude: -49.27,
+      primary_color: "#112233",
+      accent_color: "#445566",
+      owner_id: availableAdmin.id,
+    },
+  });
+  assert.equal(created.response.status, 201);
+  assert.equal(created.data.owner_id, availableAdmin.id);
+
+  const duplicateAssignment = await request(`/general-manager/barbershops/${fixture.shopA.id}`, {
+    method: "PATCH",
+    token,
+    body: { owner_id: availableAdmin.id },
+  });
+  assert.equal(duplicateAssignment.response.status, 400);
+
+  const deactivated = await request(`/general-manager/barbershops/${created.data.id}`, {
+    method: "PATCH",
+    token,
+    body: { active: false },
+  });
+  assert.equal(deactivated.response.status, 200);
+  assert.equal(deactivated.data.active, false);
+
+  const forbidden = await request("/general-manager/barbershops", {
+    token: await login(fixture.adminA.email),
+  });
+  assert.equal(forbidden.response.status, 403);
+});
+
+test("admin catalog endpoints are scoped to the admin's barbershop", async () => {
+  const tokenA = await login(fixture.adminA.email);
+  const tokenB = await login(fixture.adminB.email);
+
+  const services = await request("/admin/services", { token: tokenA });
+  assert.equal(services.response.status, 200);
+  assert.deepEqual(services.data.map((service) => service.id), [fixture.serviceA.id]);
+
+  const createdService = await request("/admin/services", {
+    method: "POST",
+    token: tokenA,
+    body: {
+      name: "Barba premium",
+      icon: "✂",
+      description: "Serviço exclusivo",
+      price_cents: 3200,
+      duration_minutes: 45,
+    },
+  });
+  assert.equal(createdService.response.status, 201);
+  const foreignService = await request(`/admin/services/${fixture.serviceB.id}`, {
+    method: "PATCH",
+    token: tokenA,
+    body: { active: false },
+  });
+  assert.equal(foreignService.response.status, 404);
+
+  const createdProduct = await request("/admin/products", {
+    method: "POST",
+    token: tokenA,
+    body: {
+      image_url: "https://example.test/new-product.jpg",
+      name: "Pomada nova",
+      brand: "Marca local",
+      price_cents: 4500,
+    },
+  });
+  assert.equal(createdProduct.response.status, 201);
+  const foreignProduct = await request(`/admin/products/${fixture.productB.id}`, {
+    method: "PATCH",
+    token: tokenA,
+    body: { active: false },
+  });
+  assert.equal(foreignProduct.response.status, 404);
+
+  const createdPhoto = await request("/admin/portfolio", {
+    method: "POST",
+    token: tokenA,
+    body: {
+      image_url: "https://example.test/new-cut.jpg",
+      label: "Corte clássico",
+      sort_order: 2,
+      professional_id: fixture.professional.id,
+    },
+  });
+  assert.equal(createdPhoto.response.status, 201);
+  const deniedPhotoDelete = await request(`/admin/portfolio/${createdPhoto.data.id}`, {
+    method: "DELETE",
+    token: tokenB,
+  });
+  assert.equal(deniedPhotoDelete.response.status, 404);
+  const ownPhotoDelete = await request(`/admin/portfolio/${createdPhoto.data.id}`, {
+    method: "DELETE",
+    token: tokenA,
+  });
+  assert.equal(ownPhotoDelete.response.status, 204);
+});
+
+test("admin can edit professional profile, services, schedules, and active state", async () => {
+  const token = await login(fixture.adminA.email);
+  const result = await request(`/admin/professionals/${fixture.professional.id}`, {
+    method: "PATCH",
+    token,
+    body: {
+      name: "Profissional atualizado",
+      photo_url: "https://example.test/professional.jpg",
+      description: "Especialista em cortes",
+      active: false,
+      service_ids: [fixture.serviceA.id],
+      schedules: [{
+        day_of_week: new Date(`${testDate}T00:00:00Z`).getUTCDay(),
+        start_time: "10:00",
+        end_time: "16:00",
+        breaks: [{ start_time: "12:00", end_time: "12:30" }],
+      }],
+    },
+  });
+  assert.equal(result.response.status, 200);
+
+  const professionals = await request("/admin/professionals", { token });
+  assert.equal(professionals.response.status, 200);
+  assert.equal(professionals.data[0].name, "Profissional atualizado");
+  assert.equal(professionals.data[0].photo_url, "https://example.test/professional.jpg");
+  assert.equal(professionals.data[0].active, false);
+  assert.equal(professionals.data[0].schedules[0].start_time, "10:00");
+
+  const foreignEdit = await request(`/admin/professionals/${fixture.professional.id}`, {
+    method: "PATCH",
+    token: await login(fixture.adminB.email),
+    body: {
+      name: "Tentativa externa",
+      photo_url: null,
+      description: null,
+      active: true,
+      service_ids: [fixture.serviceA.id],
+      schedules: [{ day_of_week: 1, start_time: "09:00", end_time: "12:00", breaks: [] }],
+    },
+  });
+  assert.equal(foreignEdit.response.status, 404);
+});
+
+test("professional may add or remove availability blocks but not over active bookings", async () => {
+  const token = await login(fixture.professionalUser.phone, "phone");
+  const month = testDate.slice(0, 7);
+  const conflict = await request("/professional/unavailability", {
+    method: "POST",
+    token,
+    body: {
+      starts_at: `${testDate}T09:15`,
+      ends_at: `${testDate}T09:45`,
+      reason: "Compromisso pessoal",
+    },
+  });
+  assert.equal(conflict.response.status, 409);
+
+  const created = await request("/professional/unavailability", {
+    method: "POST",
+    token,
+    body: {
+      starts_at: `${testDate}T10:00`,
+      ends_at: `${testDate}T10:30`,
+      reason: "Compromisso pessoal",
+    },
+  });
+  assert.equal(created.response.status, 201);
+
+  const list = await request(`/professional/unavailability?month=${month}`, { token });
+  assert.equal(list.response.status, 200);
+  assert.ok(list.data.some((block) => block.id === created.data.id));
+
+  const removed = await request(`/professional/unavailability/${created.data.id}`, {
+    method: "DELETE",
+    token,
+  });
+  assert.equal(removed.response.status, 204);
+
+  const denied = await request(`/professional/unavailability/${created.data.id}`, {
+    method: "DELETE",
+    token: await login(fixture.client.phone, "phone"),
+  });
+  assert.equal(denied.response.status, 403);
 });

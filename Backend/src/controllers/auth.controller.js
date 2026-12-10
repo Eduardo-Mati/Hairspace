@@ -156,3 +156,47 @@ export async function getMe(req, res, next) {
     next(err);
   }
 }
+
+export async function updateClientProfile(req, res, next) {
+  try {
+    const body = req.body ?? {};
+    const allowedFields = new Set(["name", "address"]);
+    if (
+      typeof body !== "object"
+      || Array.isArray(body)
+      || Object.keys(body).some((field) => !allowedFields.has(field))
+      || Object.keys(body).length === 0
+    ) {
+      return res.status(400).json({ message: "Informe somente nome e/ou endereço." });
+    }
+
+    const currentUserId = Number(req.user?.id ?? req.user?.sub);
+    if (!Number.isSafeInteger(currentUserId) || currentUserId < 1) {
+      return res.status(401).json({ message: "Token sem identificador de usuário válido." });
+    }
+
+    const currentUser = await model.findUserById(currentUserId);
+    if (!currentUser) {
+      return res.status(404).json({ message: "Usuário não encontrado." });
+    }
+
+    const name = body.name === undefined ? currentUser.name : (
+      typeof body.name === "string" ? body.name.trim() : ""
+    );
+    const address = body.address === undefined ? currentUser.address : (
+      typeof body.address === "string" ? body.address.trim() || null : undefined
+    );
+    if (!name || name.length > 120 || address === undefined
+      || (typeof address === "string" && address.length > 500)) {
+      return res.status(400).json({ message: "Nome ou endereço inválido." });
+    }
+
+    const user = await model.updateClientProfile(currentUserId, { name, address });
+    if (!user) {
+      return res.status(404).json({ message: "Usuário não encontrado." });
+    }
+    res.json(publicUser(user));
+  } catch (err) {
+    next(err);
+  }
+}

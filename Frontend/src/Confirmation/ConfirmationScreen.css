@@ -21,6 +21,13 @@
   gap: 24px;
 }
 
+.confirmation__error {
+  color: #e58b8b;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 /* Icon circle */
 .confirmation__icon {
   width: 80px;

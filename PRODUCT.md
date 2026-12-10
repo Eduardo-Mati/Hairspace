@@ -15,15 +15,17 @@ há contas de profissionais e uma gerência geral provisionada de forma privada.
    data e horário disponíveis e acompanha o estado da reserva na própria conta.
 3. Para atendimento domiciliar, informa o endereço e recebe uma estimativa de
    rota e taxa; o endereço é enviado ao OpenRouteService para o cálculo.
-4. O admin cria profissionais, associa serviços e configura expediente e
-   pausas; clientes e profissionais acompanham mudanças de estado e propostas
-   de remarcação.
+4. O admin gerencia perfis profissionais, serviços, produtos e portfólios da
+   própria unidade, além de configurar expedientes e pausas. Clientes e
+   profissionais acompanham mudanças de estado e propostas de remarcação.
 5. A API permite cadastrar clientes e autenticar clientes/profissionais por
    telefone e senha. Admins e gerência geral autenticam por e-mail e senha; a
    interface inclui áreas próprias para clientes, profissionais e admins.
 6. Admins continuam limitados à própria unidade. Profissionais são associados
-   a uma unidade, serviços e horários; gerentes gerais são provisionados por
-   comando privado, sem cadastro público.
+   a uma unidade, serviços e horários e podem registrar indisponibilidades
+   próprias, sem conflitar com reservas ativas. Gerentes gerais são
+   provisionados por comando privado, podem administrar unidades e associar
+   contas admin existentes, sem ver dados pessoais nem detalhes da agenda.
 
 ## Contratos e restrições
 

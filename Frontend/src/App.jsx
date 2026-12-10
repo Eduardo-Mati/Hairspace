@@ -9,11 +9,13 @@ import { LoginScreen }        from './Authentication/Login';
 import { AdminAuthProvider } from './Authentication/AdminAuthProvider';
 import { useAdminAuth } from './Authentication/useAdminAuth';
 import { AdminScreen }        from './Admin/AdminScreen';
+import { GeneralManagerScreen } from './Admin/GeneralManagerScreen';
 import { ClientAuthProvider } from './Authentication/ClientAuthProvider';
 import { useClientAuth } from './Authentication/useClientAuth';
 import { ClientLoginScreen } from './Authentication/ClientLogin';
 import { ClientRegisterScreen } from './Authentication/ClientRegister';
 import { ClientBookingsScreen } from './Booking/ClientBookingsScreen';
+import { ClientProfileScreen } from './Authentication/ClientProfileScreen';
 import { ProfessionalAuthProvider } from './Authentication/ProfessionalAuthProvider';
 import { useProfessionalAuth } from './Authentication/useProfessionalAuth';
 import { ProfessionalLoginScreen } from './Authentication/ProfessionalLogin';
@@ -22,6 +24,14 @@ import { ProfessionalScreen } from './Professional/ProfessionalScreen';
 function RequireAdmin({ children }) {
   const { session } = useAdminAuth();
   if (session?.user?.role !== 'admin') {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
+}
+
+function RequireGeneralManager({ children }) {
+  const { session } = useAdminAuth();
+  if (session?.user?.role !== 'general_manager') {
     return <Navigate to="/login" replace />;
   }
   return children;
@@ -61,8 +71,16 @@ export default function App() {
                 element={<RequireClient><ClientBookingsScreen /></RequireClient>}
               />
               <Route
+                path="/client/profile"
+                element={<RequireClient><ClientProfileScreen /></RequireClient>}
+              />
+              <Route
                 path="/admin"
                 element={<RequireAdmin><AdminScreen /></RequireAdmin>}
+              />
+              <Route
+                path="/general-manager"
+                element={<RequireGeneralManager><GeneralManagerScreen /></RequireGeneralManager>}
               />
               <Route path="/professional/login" element={<ProfessionalLoginScreen />} />
               <Route
@@ -80,6 +98,7 @@ export default function App() {
               <Route path="/barbershops/:barbershopId/products" element={<ProductsScreen />} />
               <Route path="/products"     element={<Navigate to="/" replace />} />
               <Route path="/confirmation" element={<ConfirmationScreen />} />
+              <Route path="/confirmation/:bookingId" element={<ConfirmationScreen />} />
             </Routes>
           </BrowserRouter>
         </ProfessionalAuthProvider>

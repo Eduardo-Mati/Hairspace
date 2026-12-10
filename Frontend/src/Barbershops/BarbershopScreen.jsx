@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, MapPin, PackageOpen, Scissors } from 'lucide-react';
+import { ArrowLeft, Image, MapPin, PackageOpen, Scissors } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { api } from '../lib/api';
@@ -57,18 +57,30 @@ export function BarbershopScreen() {
           <>
             <div className="barbershop-screen__intro">
               <div className="barbershop-screen__intro-copy">
-                <span className="barbershop-screen__eyebrow">Conheça este espaço</span>
+                <span className="barbershop-screen__eyebrow">
+                  {barbershop.business_type === 'salon' ? 'Salão' : 'Barbearia'}
+                </span>
                 <h1>{barbershop.name}</h1>
                 <p><MapPin size={16} aria-hidden="true" />{barbershop.address}</p>
               </div>
-              <button
-                className="barbershop-screen__products"
-                type="button"
-                onClick={() => navigate(`/barbershops/${barbershop.id}/products`)}
-              >
-                <PackageOpen size={17} aria-hidden="true" />
-                Ver produtos
-              </button>
+              <div className="barbershop-screen__actions">
+                <button
+                  className="barbershop-screen__products"
+                  type="button"
+                  onClick={() => navigate(`/barbershops/${barbershop.id}/products`)}
+                >
+                  <PackageOpen size={17} aria-hidden="true" />
+                  Ver produtos
+                </button>
+                <button
+                  className="barbershop-screen__products"
+                  type="button"
+                  onClick={() => navigate(`/portfolio?barbershop_id=${barbershop.id}`)}
+                >
+                  <Image size={17} aria-hidden="true" />
+                  Ver portfólio
+                </button>
+              </div>
             </div>
 
             <section

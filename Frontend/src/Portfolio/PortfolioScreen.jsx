@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, X, MessageCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { PrimaryButton } from '../components/PrimaryButton';
+import { ArrowLeft, Image, MapPin, X } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
+import { getBarbershopTheme } from '../lib/barbershopTheme';
 import './PortfolioScreen.css';
-
-const WHATSAPP_NUMBER = '5511999999999';
 
 export function PortfolioScreen() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const barbershopId = searchParams.get('barbershop_id');
+  const [barbershop, setBarbershop] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -16,89 +17,147 @@ export function PortfolioScreen() {
 
   useEffect(() => {
     let active = true;
-    api.getPortfolio()
-      .then((data) => { if (active) setPhotos(data); })
-      .catch((err) => { if (active) setError(err.message); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
+    setLoading(true);
+    setError('');
+    const portfolioRequest = api.getPortfolio(barbershopId);
+    const barbershopRequest = barbershopId
+      ? api.getBarbershop(barbershopId)
+      : Promise.resolve(null);
 
-  const handleWhatsApp = (label) => {
-    const msg = encodeURIComponent(
-      `Olá! Vi o portfólio da Hairspace e quero um corte como o "${label}". Poderia me ajudar?`
-    );
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, '_blank');
-  };
+    Promise.all([portfolioRequest, barbershopRequest])
+      .then(([portfolio, shop]) => {
+        if (!active) return;
+        setPhotos(portfolio);
+        setBarbershop(shop);
+      })
+      .catch((loadError) => {
+        if (active) setError(loadError.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [barbershopId]);
+
+  useEffect(() => {
+    if (!selected) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setSelected(null);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [selected]);
+
+  const theme = getBarbershopTheme(barbershop);
+  const returnTo = barbershopId ? `/barbershops/${barbershopId}` : '/';
 
   return (
-    <div className="portfolio">
+    <main className="portfolio barbershop-theme" style={theme}>
       <header className="screen-header">
-        <button className="screen-back-btn" onClick={() => navigate(-1)}>
+        <button
+          className="screen-back-btn"
+          type="button"
+          aria-label={barbershop ? `Voltar para ${barbershop.name}` : 'Voltar ao mapa'}
+          onClick={() => navigate(returnTo)}
+        >
           <ArrowLeft size={22} />
         </button>
         <div>
           <h1 className="screen-header__title">Portfólio</h1>
-          <p className="screen-header__sub">Toque para ver mais</p>
+          <p className="screen-header__sub">
+            {barbershop?.name || 'Inspirações da Hairspace'}
+          </p>
         </div>
       </header>
 
       <div className="portfolio__grid-wrap">
         {loading && <p className="screen-state">Carregando portfólio...</p>}
-        {!loading && error && <p className="screen-state screen-state--error">{error}</p>}
-        {!loading && !error && (
+        {!loading && error && (
+          <p className="screen-state screen-state--error" role="alert">{error}</p>
+        )}
+        {!loading && !error && photos.length > 0 && (
           <div className="portfolio__grid">
             {photos.map((photo) => (
-              <button key={photo.id} className="portfolio__photo-btn" onClick={() => setSelected(photo)}>
+              <button
+                key={photo.id}
+                type="button"
+                className="portfolio__photo-btn"
+                aria-label={`Ampliar foto: ${photo.label}`}
+                onClick={() => setSelected(photo)}
+              >
                 <img
                   src={photo.image_url}
                   alt={photo.label}
                   className="portfolio__photo-img"
                   loading="lazy"
                 />
-                <div className="portfolio__photo-hover" />
-                <div className="portfolio__photo-label"><p>{photo.label}</p></div>
+                <span className="portfolio__photo-hover" aria-hidden="true" />
+                <span className="portfolio__photo-label"><span>{photo.label}</span></span>
               </button>
             ))}
           </div>
         )}
+        {!loading && !error && photos.length === 0 && (
+          <div className="portfolio__empty">
+            <Image size={24} aria-hidden="true" />
+            <p>
+              {barbershop
+                ? 'Esta unidade ainda não adicionou fotos ao portfólio.'
+                : 'Ainda não há fotos de inspiração disponíveis.'}
+            </p>
+          </div>
+        )}
       </div>
 
-      {/* Lightbox */}
       {selected && (
-        <div className="lightbox" onClick={() => setSelected(null)}>
-          <div className="lightbox__header" onClick={(e) => e.stopPropagation()}>
-            <p className="lightbox__label">{selected.label}</p>
-            <button className="lightbox__close" onClick={() => setSelected(null)}>
-              <X size={22} />
-            </button>
-          </div>
-
-          <div className="lightbox__img-wrap" onClick={(e) => e.stopPropagation()}>
-            <img src={selected.image_url} alt={selected.label} className="lightbox__img" />
-          </div>
-
-          <div className="lightbox__actions" onClick={(e) => e.stopPropagation()}>
-            <button className="lightbox__whatsapp" onClick={() => handleWhatsApp(selected.label)}>
-              <MessageCircle size={18} />
-              Quero um corte assim
-            </button>
-            <button
-              className="lightbox__book-link"
-              onClick={() => { setSelected(null); navigate('/booking'); }}
-            >
-              Ou agendar pelo app
-            </button>
-          </div>
+        <div
+          className="lightbox"
+          role="presentation"
+          onClick={() => setSelected(null)}
+        >
+          <section
+            className="lightbox__dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={selected.label}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="lightbox__header">
+              <p className="lightbox__label">{selected.label}</p>
+              <button
+                className="lightbox__close"
+                type="button"
+                aria-label="Fechar foto ampliada"
+                onClick={() => setSelected(null)}
+              >
+                <X size={22} />
+              </button>
+            </header>
+            <div className="lightbox__img-wrap">
+              <img src={selected.image_url} alt={selected.label} className="lightbox__img" />
+            </div>
+            <footer className="lightbox__actions">
+              <button
+                type="button"
+                className="portfolio__action"
+                onClick={() => { setSelected(null); navigate(returnTo); }}
+              >
+                <MapPin size={17} aria-hidden="true" />
+                {barbershop ? 'Ver unidade e serviços' : 'Encontrar um local'}
+              </button>
+            </footer>
+          </section>
         </div>
       )}
 
       {!selected && (
-        <div className="screen-cta">
-          <PrimaryButton fullWidth onClick={() => navigate('/booking')}>
-            Agendar Horário
-          </PrimaryButton>
+        <div className="portfolio__cta">
+          <button type="button" onClick={() => navigate(returnTo)}>
+            {barbershop ? 'Ver unidade e agendar' : 'Encontrar um local para agendar'}
+          </button>
         </div>
       )}
-    </div>
+    </main>
   );
 }

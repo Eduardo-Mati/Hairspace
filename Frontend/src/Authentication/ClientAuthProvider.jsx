@@ -24,13 +24,22 @@ export function ClientAuthProvider({ children }) {
     setSession(clientSession);
   }, []);
 
+  const updateUser = useCallback((user) => {
+    setSession((current) => {
+      if (!current || user?.id !== current.user.id || user?.role !== 'client') return current;
+      const updated = { ...current, user };
+      saveClientSession(updated);
+      return updated;
+    });
+  }, []);
+
   useEffect(() => {
     window.addEventListener(CLIENT_SESSION_EXPIRED_EVENT, logout);
     return () => window.removeEventListener(CLIENT_SESSION_EXPIRED_EVENT, logout);
   }, [logout]);
 
   return (
-    <ClientAuthContext.Provider value={{ session, login, logout }}>
+    <ClientAuthContext.Provider value={{ session, login, logout, updateUser }}>
       {children}
     </ClientAuthContext.Provider>
   );
