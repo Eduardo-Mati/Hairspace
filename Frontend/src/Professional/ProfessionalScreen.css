@@ -378,6 +378,125 @@
   color: #79c49c;
 }
 
+.professional-notifications {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  color: var(--color-text);
+}
+
+.professional-notifications b {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: var(--color-bg);
+  font-size: 9px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.professional-notifications-panel {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.professional-notifications-panel button {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-dim);
+  text-align: left;
+  cursor: pointer;
+}
+
+.professional-notifications-panel button.is-unread {
+  border-left: 3px solid var(--color-gold);
+}
+
+.professional-notifications-panel strong {
+  color: var(--color-text);
+  font-size: 12px;
+}
+
+.professional-notifications-panel span {
+  font-size: 11px;
+}
+
+.professional-booking__chat {
+  margin-top: 12px;
+  color: var(--color-dim);
+  font-size: 11px;
+}
+
+.professional-booking__chat-list {
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  margin: 10px 0;
+  overflow-y: auto;
+}
+
+.professional-booking__chat-list p {
+  max-width: 78%;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+
+.professional-booking__chat-list p.mine {
+  justify-self: end;
+  border-color: var(--color-gold);
+}
+
+.professional-booking__chat-list p strong,
+.professional-booking__chat-list p span {
+  display: block;
+}
+
+.professional-booking__chat-list p strong {
+  color: var(--color-gold);
+  font-size: 10px;
+}
+
+.professional-booking__chat form {
+  display: flex;
+  gap: 7px;
+}
+
+.professional-booking__chat input {
+  min-width: 0;
+  flex: 1;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.professional-booking__chat form button {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-gold);
+  color: var(--color-bg);
+  cursor: pointer;
+}
+
 @media (max-width: 760px) {
   .professional-layout {
     grid-template-columns: 1fr;

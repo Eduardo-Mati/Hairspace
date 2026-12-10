@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import barbershopsModel from '../models/barbershops.model.js';
 import bookingsModel from '../models/bookings.model.js';
 import model from '../models/professionals.model.js';
+import { notifyBookingChange } from '../services/booking-notification.service.js';
 
 function parseId(value) {
   const id = Number(value);
@@ -311,6 +312,7 @@ export async function patchProfessionalBooking(req, res, next) {
     if (result.reason) {
       return res.status(409).json({ message: 'A reserva não permite essa alteração.' });
     }
+    await notifyBookingChange(result.booking, `booking_${status}`);
     res.json(result.booking);
   } catch (error) {
     next(error);

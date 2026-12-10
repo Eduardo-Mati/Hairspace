@@ -188,6 +188,28 @@ CREATE TABLE booking_events (
   created_at TIMESTAMP NOT NULL DEFAULT now()
 );
 
+CREATE TABLE notifications (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  booking_id INTEGER REFERENCES bookings(id) ON DELETE CASCADE,
+  type VARCHAR(32) NOT NULL,
+  title VARCHAR(160) NOT NULL,
+  body TEXT NOT NULL,
+  read_at TIMESTAMP,
+  email_status VARCHAR(16) NOT NULL DEFAULT 'pending'
+    CHECK (email_status IN ('pending', 'sent', 'failed', 'not_requested')),
+  email_error TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT now()
+);
+
+CREATE TABLE booking_messages (
+  id SERIAL PRIMARY KEY,
+  booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  sender_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body TEXT NOT NULL CHECK (length(btrim(body)) BETWEEN 1 AND 2000),
+  created_at TIMESTAMP NOT NULL DEFAULT now()
+);
+
 CREATE INDEX idx_barbershops_active ON barbershops (active);
 CREATE UNIQUE INDEX idx_users_phone_unique
   ON users (phone)
@@ -223,3 +245,9 @@ CREATE INDEX idx_professional_unavailability_window
   ON professional_unavailability (professional_id, starts_at, ends_at);
 CREATE INDEX idx_booking_events_booking_created
   ON booking_events (booking_id, created_at);
+CREATE INDEX idx_notifications_user_created
+  ON notifications (user_id, created_at DESC);
+CREATE INDEX idx_notifications_user_unread
+  ON notifications (user_id, read_at);
+CREATE INDEX idx_booking_messages_booking_created
+  ON booking_messages (booking_id, created_at);

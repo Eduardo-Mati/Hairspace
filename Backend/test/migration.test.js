@@ -15,6 +15,10 @@ const schedulingMigration = readFileSync(
   new URL("../db/migrations/003_scheduling_and_booking_lifecycle.sql", import.meta.url),
   "utf8"
 );
+const communicationMigration = readFileSync(
+  new URL("../db/migrations/004_notifications_and_booking_messages.sql", import.meta.url),
+  "utf8"
+);
 const schemaName = `domain_migration_test_${randomUUID().replace(/-/g, "")}`;
 
 after(async () => {
@@ -119,6 +123,8 @@ test("domain migration is repeatable and preserves legacy relationships", async 
     await client.query(migration);
     await client.query(schedulingMigration);
     await client.query(schedulingMigration);
+    await client.query(communicationMigration);
+    await client.query(communicationMigration);
 
     const users = await client.query("SELECT role, email FROM users ORDER BY id");
     const shop = await client.query(

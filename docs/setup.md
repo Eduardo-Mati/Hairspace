@@ -40,7 +40,7 @@
 | Frontend build | Validado | `npm run build` |
 | Backend sintaxe | Validado | `node --check` em `index.js` e `src/` |
 | Banco/schema e migration de domínio | Validado em banco descartável | `npm run db:reset`; suíte automatizada executou a migration duas vezes em schema isolado e preservou os registros legados |
-| API, agenda e migrations | Validado | `npm test`: 23/23 testes em PostgreSQL 17 temporário `localhost/hairspace_test`; nenhum banco remoto foi usado |
+| API, agenda, comunicação e migrations | Validado | `npm test`: 24/24 testes em PostgreSQL 17 temporário `localhost/hairspace_test`; nenhum banco remoto foi usado |
 | Fluxo browser | Validado | Playwright visível percorreu mapa, cadastro de cliente, seleção de profissional/data/horário e tela de confirmação; gravação WebM guardada no diretório da sessão |
 | Auditoria de dependências | Validada | `npm audit --omit=dev --audit-level=high` passou em Frontend e Backend após atualização transitiva compatível |
 | CI | Não executado | Workflow não observado |

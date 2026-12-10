@@ -132,6 +132,8 @@ O usuário criado pelo seed deve ser usado somente em desenvolvimento. Não reut
 | TC-045 | Agenda mensal e ganhos | Consultar agenda/ganhos como admin e profissional, incluindo taxa domiciliar | Cada papel vê somente seu escopo; ganhos somam serviços concluídos e excluem taxa de deslocamento. |
 | TC-046 | Estimativa domiciliar | Com `fetch` do OpenRouteService mockado, solicitar estimativa e criar reserva domiciliar | Distância e taxa retornam conforme configuração da unidade; POST recalcula valores e persiste snapshots sem chamada real ao provedor. |
 | TC-047 | Disponibilidade por profissional | Consultar profissional com expediente, pausa e reserva existente | Horários bloqueados não aparecem como disponíveis; slots são calculados pela API e respeitam a duração do serviço. |
+| TC-048 | Chat privado por reserva | Cliente, profissional atribuído e usuário alheio acessam `GET/POST /communication/bookings/:id/messages` | Participantes autorizados trocam mensagens; usuário alheio recebe 404; mensagens são bloqueadas após cancelamento, recusa ou conclusão. |
+| TC-049 | Notificações e leitura | Criar reserva e consultar notificações como cliente/profissional | Conta recebe notificação persistida da própria reserva; marcação individual usa escopo do usuário; usuário alheio não vê nem altera a notificação. |
 
 ## 5. Checks automatizados
 

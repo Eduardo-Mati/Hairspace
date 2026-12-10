@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, LogOut, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Bell, LogOut, RefreshCw, Send } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useClientAuth } from '../Authentication/useClientAuth';
 import { PrimaryButton } from '../components/PrimaryButton';
@@ -31,6 +31,9 @@ export function ClientBookingsScreen() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
+  const [notifications, setNotifications] = useState([]);
+  const [messages, setMessages] = useState({});
+  const [messageDrafts, setMessageDrafts] = useState({});
 
   const loadBookings = useCallback(async (showSpinner = false) => {
     if (showSpinner) setRefreshing(true);
@@ -47,9 +50,57 @@ export function ClientBookingsScreen() {
 
   useEffect(() => {
     loadBookings();
+    api.getNotifications('client')
+      .then(setNotifications)
+      .catch(() => setNotifications([]));
     const intervalId = window.setInterval(() => loadBookings(), 30000);
     return () => window.clearInterval(intervalId);
   }, [loadBookings]);
+
+  const loadMessages = useCallback(async (bookingId) => {
+    try {
+      const data = await api.getClientBookingMessages(bookingId);
+      setMessages((current) => ({
+        ...current,
+        [bookingId]: data,
+      }));
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  }, []);
+
+  const sendMessage = async (bookingId) => {
+    const body = (messageDrafts[bookingId] || '').trim();
+    if (!body) return;
+    setError('');
+    try {
+      await api.postClientBookingMessage(bookingId, body);
+      setMessageDrafts((current) => ({ ...current, [bookingId]: '' }));
+      await loadMessages(bookingId);
+    } catch (sendError) {
+      setError(sendError.message);
+    }
+  };
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      api.getNotifications('client')
+        .then(setNotifications)
+        .catch(() => undefined);
+    }, 30000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  useEffect(() => {
+    const chatBookings = bookings.filter((booking) => (
+      !['cancelled', 'completed', 'rejected'].includes(booking.status)
+    ));
+    if (chatBookings.length === 0) return undefined;
+    const intervalId = window.setInterval(() => {
+      chatBookings.forEach((booking) => loadMessages(booking.id));
+    }, 5000);
+    return () => window.clearInterval(intervalId);
+  }, [bookings, loadMessages]);
 
   const updateBooking = async (booking, action, accept) => {
     setUpdatingId(booking.id);
@@ -80,6 +131,12 @@ export function ClientBookingsScreen() {
       <header className="client-bookings__header">
         <Link to="/" aria-label="Voltar ao mapa"><ArrowLeft size={18} /> Mapa</Link>
         <div>
+          <span className="client-bookings__notifications" title="Notificações">
+            <Bell size={16} />
+            {notifications.filter((item) => !item.read_at).length > 0 && (
+              <b>{notifications.filter((item) => !item.read_at).length}</b>
+            )}
+          </span>
           <span>{session?.user?.name}</span>
           <button type="button" onClick={handleLogout}><LogOut size={15} /> Sair</button>
         </div>
@@ -102,6 +159,28 @@ export function ClientBookingsScreen() {
             {refreshing ? 'Atualizando...' : 'Atualizar'}
           </button>
         </div>
+
+        {notifications.length > 0 && (
+          <section className="client-bookings__notifications-panel" aria-label="Notificações">
+            {notifications.slice(0, 3).map((notification) => (
+              <button
+                key={notification.id}
+                type="button"
+                className={!notification.read_at ? 'is-unread' : ''}
+                onClick={() => {
+                  api.markNotificationRead(notification.id, 'client')
+                    .then(() => setNotifications((current) => current.map((item) => (
+                      item.id === notification.id ? { ...item, read_at: new Date().toISOString() } : item
+                    ))))
+                    .catch(() => undefined);
+                }}
+              >
+                <strong>{notification.title}</strong>
+                <span>{notification.body}</span>
+              </button>
+            ))}
+          </section>
+        )}
 
         {message && <p className="client-bookings__message" role="status">{message}</p>}
         {error && <p className="client-bookings__error" role="alert">{error}</p>}
@@ -183,6 +262,47 @@ export function ClientBookingsScreen() {
                   >
                     Cancelar agendamento
                   </button>
+                )}
+                {!['cancelled', 'completed', 'rejected'].includes(booking.status) && (
+                  <details
+                    className="client-booking__chat"
+                    onToggle={(event) => {
+                      if (event.currentTarget.open) loadMessages(booking.id);
+                    }}
+                  >
+                    <summary>Conversar com o profissional</summary>
+                    <div className="client-booking__chat-list">
+                      {(messages[booking.id] || []).map((message) => (
+                        <p
+                          key={message.id}
+                          className={message.sender_user_id === session?.user?.id ? 'mine' : ''}
+                        >
+                          <strong>{message.sender_name}</strong>
+                          <span>{message.body}</span>
+                        </p>
+                      ))}
+                    </div>
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        sendMessage(booking.id);
+                      }}
+                    >
+                      <input
+                        type="text"
+                        maxLength={2000}
+                        value={messageDrafts[booking.id] || ''}
+                        onChange={(event) => setMessageDrafts((current) => ({
+                          ...current,
+                          [booking.id]: event.target.value,
+                        }))}
+                        placeholder="Escreva uma mensagem"
+                      />
+                      <button type="submit" aria-label="Enviar mensagem">
+                        <Send size={15} />
+                      </button>
+                    </form>
+                  </details>
                 )}
                 {booking.events?.length > 0 && (
                   <details className="client-booking__history">

@@ -7,7 +7,7 @@
 | `Push-Location Frontend; npm run lint; npm run build; Pop-Location` | Regras Oxlint e bundle de produção |
 | `Push-Location Backend; node --check index.js; Get-ChildItem src -Recurse -Filter *.js \| ForEach-Object { node --check $_.FullName }; Pop-Location` | Sintaxe de todos os módulos JS |
 | `Push-Location Backend; npm run db:reset; Pop-Location` | Recria schema e seed; o comando só aceita `DATABASE_URL` de localhost |
-| `Push-Location Backend; npm test; Pop-Location` | Testes HTTP de contas, papéis, agenda, remarcação, estimativa mockada, ganhos, migrations repetíveis e guardas do CLI; exige `localhost/hairspace_test` |
+| `Push-Location Backend; npm test; Pop-Location` | Testes HTTP de contas, papéis, agenda, remarcação, chat isolado, notificações, estimativa mockada, ganhos, migrations repetíveis e guardas do CLI; exige `localhost/hairspace_test` |
 | `npm audit --omit=dev --audit-level=high` em cada aplicação | Vulnerabilidades de dependências de produção |
 
 Há testes HTTP de API e de migration com `node --test` em `Backend/test/`;

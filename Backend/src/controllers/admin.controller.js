@@ -1,5 +1,6 @@
 import bookingsModel from "../models/bookings.model.js";
 import barbershopsModel from "../models/barbershops.model.js";
+import { notifyBookingChange } from "../services/booking-notification.service.js";
 
 const STATUS_ACTIONS = {
   confirmed: "confirm",
@@ -226,6 +227,7 @@ export async function patchAdminBookingStatus(req, res, next) {
     if (result.reason) {
       return res.status(409).json({ message: "A reserva não permite essa alteração." });
     }
+    await notifyBookingChange(result.booking, `booking_${status}`);
     res.json(result.booking);
   } catch (err) {
     next(err);

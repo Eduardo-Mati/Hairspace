@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, CalendarDays, Check, LogOut, RefreshCw, X } from 'lucide-react';
+import { ArrowLeft, Bell, CalendarDays, Check, LogOut, RefreshCw, Send, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useProfessionalAuth } from '../Authentication/useProfessionalAuth';
 import { api } from '../lib/api';
@@ -51,6 +51,9 @@ export function ProfessionalScreen() {
   const [proposalDrafts, setProposalDrafts] = useState({});
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [notifications, setNotifications] = useState([]);
+  const [messages, setMessages] = useState({});
+  const [messageDrafts, setMessageDrafts] = useState({});
 
   const loadData = useCallback(async (showSpinner = false) => {
     if (showSpinner) setRefreshing(true);
@@ -75,6 +78,54 @@ export function ProfessionalScreen() {
     const intervalId = window.setInterval(() => loadData(), 30000);
     return () => window.clearInterval(intervalId);
   }, [loadData]);
+
+  useEffect(() => {
+    api.getNotifications('professional')
+      .then(setNotifications)
+      .catch(() => setNotifications([]));
+    const intervalId = window.setInterval(() => {
+      api.getNotifications('professional')
+        .then(setNotifications)
+        .catch(() => undefined);
+    }, 30000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  const loadMessages = useCallback(async (bookingId) => {
+    try {
+      const data = await api.getProfessionalBookingMessages(bookingId);
+      setMessages((current) => ({
+        ...current,
+        [bookingId]: data,
+      }));
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  }, []);
+
+  const sendMessage = async (bookingId) => {
+    const body = (messageDrafts[bookingId] || '').trim();
+    if (!body) return;
+    setError('');
+    try {
+      await api.postProfessionalBookingMessage(bookingId, body);
+      setMessageDrafts((current) => ({ ...current, [bookingId]: '' }));
+      await loadMessages(bookingId);
+    } catch (sendError) {
+      setError(sendError.message);
+    }
+  };
+
+  useEffect(() => {
+    const chatBookings = bookings.filter((booking) => (
+      !['cancelled', 'completed', 'rejected'].includes(booking.status)
+    ));
+    if (chatBookings.length === 0) return undefined;
+    const intervalId = window.setInterval(() => {
+      chatBookings.forEach((booking) => loadMessages(booking.id));
+    }, 5000);
+    return () => window.clearInterval(intervalId);
+  }, [bookings, loadMessages]);
 
   const [yearValue, monthValue] = month.split('-').map(Number);
   const year = yearValue;
@@ -143,6 +194,12 @@ export function ProfessionalScreen() {
       <header className="professional-header">
         <Link to="/" aria-label="Voltar ao mapa"><ArrowLeft size={17} /> Hairspace</Link>
         <div>
+          <span className="professional-notifications" title="Notificações">
+            <Bell size={16} />
+            {notifications.filter((item) => !item.read_at).length > 0 && (
+              <b>{notifications.filter((item) => !item.read_at).length}</b>
+            )}
+          </span>
           <span>{session?.user?.name}</span>
           <button type="button" onClick={handleLogout}><LogOut size={15} /> Sair</button>
         </div>
@@ -164,6 +221,28 @@ export function ProfessionalScreen() {
             {refreshing ? 'Atualizando...' : 'Atualizar'}
           </button>
         </div>
+
+        {notifications.length > 0 && (
+          <section className="professional-notifications-panel" aria-label="Notificações">
+            {notifications.slice(0, 3).map((notification) => (
+              <button
+                key={notification.id}
+                type="button"
+                className={!notification.read_at ? 'is-unread' : ''}
+                onClick={() => {
+                  api.markNotificationRead(notification.id, 'professional')
+                    .then(() => setNotifications((current) => current.map((item) => (
+                      item.id === notification.id ? { ...item, read_at: new Date().toISOString() } : item
+                    ))))
+                    .catch(() => undefined);
+                }}
+              >
+                <strong>{notification.title}</strong>
+                <span>{notification.body}</span>
+              </button>
+            ))}
+          </section>
+        )}
 
         <section className="professional-earnings" aria-label="Ganhos do mês">
           <div>
@@ -338,6 +417,47 @@ export function ProfessionalScreen() {
                       >
                         Marcar como concluído
                       </button>
+                    )}
+                    {!['cancelled', 'completed', 'rejected'].includes(booking.status) && (
+                      <details
+                        className="professional-booking__chat"
+                        onToggle={(event) => {
+                          if (event.currentTarget.open) loadMessages(booking.id);
+                        }}
+                      >
+                        <summary>Conversar com o cliente</summary>
+                        <div className="professional-booking__chat-list">
+                          {(messages[booking.id] || []).map((chatMessage) => (
+                            <p
+                              key={chatMessage.id}
+                              className={chatMessage.sender_user_id === session?.user?.id ? 'mine' : ''}
+                            >
+                              <strong>{chatMessage.sender_name}</strong>
+                              <span>{chatMessage.body}</span>
+                            </p>
+                          ))}
+                        </div>
+                        <form
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            sendMessage(booking.id);
+                          }}
+                        >
+                          <input
+                            type="text"
+                            maxLength={2000}
+                            value={messageDrafts[booking.id] || ''}
+                            onChange={(event) => setMessageDrafts((current) => ({
+                              ...current,
+                              [booking.id]: event.target.value,
+                            }))}
+                            placeholder="Escreva uma mensagem"
+                          />
+                          <button type="submit" aria-label="Enviar mensagem">
+                            <Send size={15} />
+                          </button>
+                        </form>
+                      </details>
                     )}
                     {booking.events?.length > 0 && (
                       <details className="professional-booking__history">

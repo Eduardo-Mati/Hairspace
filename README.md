@@ -12,6 +12,8 @@ próprio; profissionais e gerência geral têm papéis separados.
 - Painéis de cliente e profissional com estados, histórico, remarcações e
   ganhos; agenda administrativa mensal por unidade.
 - Estimativa opcional de atendimento domiciliar por OpenRouteService.
+- Notificações internas persistidas e chat privado por reserva, com polling.
+- Entrega opcional de e-mail por Resend via configuração externa.
 - Painel administrativo com acesso restrito à própria barbearia.
 - Personalização do nome e das cores de cada barbearia.
 - Cadastro e login de cliente/profissional por telefone; admin e gerência geral
@@ -43,7 +45,8 @@ Pré-requisitos: Node.js, npm e PostgreSQL local.
 
    Edite `Backend/.env` para usar um banco PostgreSQL **local** e defina um
    `JWT_SECRET` adequado. Para estimativas domiciliares, configure também
-   `OPENROUTESERVICE_API_KEY`. Nunca versione nem compartilhe o arquivo `.env`.
+   `OPENROUTESERVICE_API_KEY`. Para notificações por e-mail, configure
+   `RESEND_API_KEY` e `RESEND_FROM_EMAIL`. Nunca versione nem compartilhe o arquivo `.env`.
 
 2. Instale as dependências e inicialize o banco de desenvolvimento:
 

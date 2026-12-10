@@ -33,7 +33,8 @@ banco local descartável. `npm run db:setup` e `npm run db:seed` continuam
 disponíveis para execução manual.
 
 Para bancos existentes que já receberam `001_products_per_barbershop.sql`,
-execute as migrations `db:migrate:domain` e `db:migrate:scheduling` após
+execute as migrations `db:migrate:domain`, `db:migrate:scheduling` e
+`db:migrate:communication` após
 conferir o destino e fazer backup.
 Não aplique migrations remotas sem autorização explícita. Em banco novo,
 `db:reset` usa diretamente o schema atualizado.
@@ -91,6 +92,11 @@ de confirmar que a URL da sessão aponta para localhost e para
 | GET | `/professional/bookings?month=AAAA-MM` | professional | Lista somente as reservas atribuídas ao profissional |
 | PATCH | `/professional/bookings/:id` | professional | Confirma, recusa, conclui ou propõe remarcação de reserva própria |
 | GET | `/professional/earnings?month=AAAA-MM` | professional | Soma serviços concluídos atribuídos ao profissional |
+| GET | `/communication/notifications` | JWT | Lista notificações da conta autenticada |
+| PATCH | `/communication/notifications/:id/read` | JWT | Marca uma notificação como lida |
+| PATCH | `/communication/notifications/read-all` | JWT | Marca todas as notificações como lidas |
+| GET | `/communication/bookings/:bookingId/messages` | JWT | Lista conversa privada por reserva; participante deve ser cliente, profissional ou admin da unidade |
+| POST | `/communication/bookings/:bookingId/messages` | JWT | Envia mensagem privada; conversa é bloqueada depois de concluída, recusada ou cancelada |
 
 Rotas protegidas exigem `Authorization: Bearer <token>`. Ausência ou
 invalidade do token responde 401; papel diferente de `admin` responde 403.

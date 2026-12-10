@@ -758,6 +758,70 @@ test("valid booking is persisted and duplicate professional slot is rejected", a
   assert.equal(duplicate.response.status, 409);
 });
 
+test("booking chat is isolated and notification is readable by the client", async () => {
+  const clientToken = await login(fixture.client.phone, "phone");
+  const professionalToken = await login(fixture.professionalUser.phone, "phone");
+  const adminToken = await login(fixture.adminA.email);
+
+  const created = await request("/bookings", {
+    method: "POST",
+    token: clientToken,
+    body: {
+      barbershop_id: fixture.shopA.id,
+      service_id: fixture.serviceA.id,
+      professional_id: fixture.professional.id,
+      date: testDate,
+      time: "10:00",
+      location: "barbershop",
+    },
+  });
+  assert.equal(created.response.status, 201);
+
+  const clientPost = await request(
+    `/communication/bookings/${created.data.id}/messages`,
+    {
+      method: "POST",
+      token: clientToken,
+      body: { body: "Posso chegar 10 minutos antes?" },
+    },
+  );
+  assert.equal(clientPost.response.status, 201);
+
+  const professionalList = await request(
+    `/communication/bookings/${created.data.id}/messages`,
+    { token: professionalToken },
+  );
+  assert.equal(professionalList.response.status, 200);
+  assert.equal(professionalList.data.length, 1);
+
+  const adminList = await request(
+    `/communication/bookings/${created.data.id}/messages`,
+    { token: adminToken },
+  );
+  assert.equal(adminList.response.status, 200);
+
+  const otherClientToken = await login(
+    (await pool.query(
+      `INSERT INTO users (name, email, phone, password_hash, role)
+       VALUES ('Outro cliente', 'other-chat@test.local', '11999990089', $1, 'client')
+       RETURNING phone`,
+      [await bcrypt.hash(testPassword, 4)],
+    )).rows[0].phone,
+    "phone",
+  );
+  const denied = await request(
+    `/communication/bookings/${created.data.id}/messages`,
+    { token: otherClientToken },
+  );
+  assert.equal(denied.response.status, 404);
+
+  const notifications = await request("/communication/notifications", {
+    token: clientToken,
+  });
+  assert.equal(notifications.response.status, 200);
+  assert.ok(notifications.data.some((item) => item.booking_id === created.data.id));
+});
+
 test("home estimate and booking snapshot use mocked route distance and shop fee", async () => {
   const originalFetch = globalThis.fetch;
   const previousKey = process.env.OPENROUTESERVICE_API_KEY;

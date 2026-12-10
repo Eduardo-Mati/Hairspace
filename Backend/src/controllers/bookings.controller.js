@@ -4,6 +4,7 @@ import professionalsModel from '../models/professionals.model.js';
 import servicesModel from '../models/services.model.js';
 import usersModel from '../models/users.model.js';
 import { estimateHomeService } from '../services/home-estimate.service.js';
+import { notifyBookingChange } from '../services/booking-notification.service.js';
 
 function parseId(value) {
   const id = Number(value);
@@ -136,6 +137,7 @@ export async function postBooking(req, res, next) {
     if (!booking) {
       return res.status(409).json({ message: 'O horário não está mais disponível.' });
     }
+    await notifyBookingChange(booking, 'booking_created');
     res.status(201).json(booking);
   } catch (error) {
     if (error.statusCode) {
@@ -255,6 +257,9 @@ export async function patchClientBooking(req, res, next) {
       return res.status(400).json({ message: 'Identificador de reserva inválido.' });
     }
     const result = await bookingsModel.cancelBookingForClient(bookingId, userId);
+    if (!result.reason && result.booking) {
+      await notifyBookingChange(result.booking, 'booking_cancelled');
+    }
     return mapTransitionResult(result, res);
   } catch (error) {
     next(error);
@@ -270,6 +275,12 @@ export async function postClientRescheduleResponse(req, res, next) {
       return res.status(400).json({ message: 'Informe uma resposta válida à remarcação.' });
     }
     const result = await bookingsModel.respondToReschedule(bookingId, userId, accept);
+    if (!result.reason && result.booking) {
+      await notifyBookingChange(
+        result.booking,
+        accept ? 'reschedule_accepted' : 'reschedule_rejected',
+      );
+    }
     return mapTransitionResult(result, res);
   } catch (error) {
     next(error);

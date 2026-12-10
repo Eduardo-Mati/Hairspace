@@ -45,6 +45,14 @@ controllers e concentra SQL nos models.
   Bloqueios transacionais por unidade/data serializam criação e remarcação.
 - `booking_events` registra criação, confirmação, recusa, remarcação,
   cancelamento e conclusão. Os painéis atualizam as listas periodicamente.
+- `notifications` persiste avisos internos por usuário e reserva. Quando
+  `RESEND_API_KEY` e `RESEND_FROM_EMAIL` estão configurados, a API HTTP do
+  Resend envia o e-mail pelo backend; a ausência de configuração ou falha do
+  provedor é registrada, sem criar dados fictícios ou afirmar sucesso.
+- `booking_messages` guarda mensagens privadas por reserva. A API autoriza
+  somente cliente, profissional atribuído e admin da unidade; a conversa é
+  encerrada após cancelamento, recusa ou conclusão. Cliente e profissional
+  consultam novos dados por polling a cada 5 segundos.
 - A estimativa domiciliar usa OpenRouteService via `fetch` nativo e a chave
   `OPENROUTESERVICE_API_KEY` somente no backend. O cliente é avisado de que o
   endereço é enviado para cálculo; coordenadas do provedor não são persistidas.

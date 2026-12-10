@@ -170,4 +170,35 @@ export const api = {
     const query = new URLSearchParams({ month });
     return request(`/admin/earnings?${query}`, { auth: true });
   },
+  getNotifications: (role = 'client') => {
+    const auth = role === 'professional' ? 'professional' : role === 'admin' ? true : 'client';
+    return request('/communication/notifications', { auth });
+  },
+  markNotificationRead: (id, role = 'client') => {
+    const auth = role === 'professional' ? 'professional' : role === 'admin' ? true : 'client';
+    return request(`/communication/notifications/${id}/read`, { method: 'PATCH', auth });
+  },
+  markAllNotificationsRead: (role = 'client') => {
+    const auth = role === 'professional' ? 'professional' : role === 'admin' ? true : 'client';
+    return request('/communication/notifications/read-all', { method: 'PATCH', auth });
+  },
+  getBookingMessages: (bookingId) => request(
+    `/communication/bookings/${bookingId}/messages`,
+  ),
+  getClientBookingMessages: (bookingId) => request(
+    `/communication/bookings/${bookingId}/messages`,
+    { auth: 'client' },
+  ),
+  postClientBookingMessage: (bookingId, body) => request(
+    `/communication/bookings/${bookingId}/messages`,
+    { method: 'POST', body: JSON.stringify({ body }), auth: 'client' },
+  ),
+  getProfessionalBookingMessages: (bookingId) => request(
+    `/communication/bookings/${bookingId}/messages`,
+    { auth: 'professional' },
+  ),
+  postProfessionalBookingMessage: (bookingId, body) => request(
+    `/communication/bookings/${bookingId}/messages`,
+    { method: 'POST', body: JSON.stringify({ body }), auth: 'professional' },
+  ),
 };

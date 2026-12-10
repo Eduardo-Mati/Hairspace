@@ -30,7 +30,7 @@
 
 Em banco existente, aplique `npm run db:migrate:products` se essa migration
 ainda não tiver sido executada e depois `npm run db:migrate:domain` e
-`npm run db:migrate:scheduling`, a partir de `Backend`. As migrations são
+`npm run db:migrate:scheduling` e `npm run db:migrate:communication`, a partir de `Backend`. As migrations são
 aditivas; confira o destino da conexão e faça backup antes de aplicá-las em
 qualquer ambiente compartilhado. Não use `db:reset` em Render ou outro banco
 remoto.
@@ -45,6 +45,11 @@ host e o nome do banco e só deve ser usado após autorização explícita e bac
 O atendimento domiciliar depende de `OPENROUTESERVICE_API_KEY` no ambiente do
 backend. O endereço é enviado ao provedor para geocodificação e cálculo de
 rota; mantenha a chave fora do frontend e de arquivos versionados.
+
+Notificações persistidas funcionam sem provedor externo. Para entrega por
+e-mail, configure `RESEND_API_KEY` e `RESEND_FROM_EMAIL` no backend. O endereço
+destinatário precisa estar cadastrado na conta do usuário. O status de envio
+fica em `notifications.email_status`; falhas não são mascaradas como sucesso.
 
 ## Deploy do frontend na Vercel
 
