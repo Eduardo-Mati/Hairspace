@@ -234,6 +234,18 @@
   margin-top: 18px;
 }
 
+.client-bookings__notifications-panel h2 {
+  margin-bottom: 4px;
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.client-bookings__notifications-panel > p {
+  color: var(--color-dim);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .client-bookings__notifications-panel button {
   display: grid;
   gap: 3px;

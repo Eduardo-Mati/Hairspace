@@ -15,6 +15,7 @@ import { useClientAuth } from './Authentication/useClientAuth';
 import { ClientLoginScreen } from './Authentication/ClientLogin';
 import { ClientRegisterScreen } from './Authentication/ClientRegister';
 import { ClientBookingsScreen } from './Booking/ClientBookingsScreen';
+import { ClientProfileScreen } from './Authentication/ClientProfileScreen';
 import { ProfessionalAuthProvider } from './Authentication/ProfessionalAuthProvider';
 import { useProfessionalAuth } from './Authentication/useProfessionalAuth';
 import { ProfessionalLoginScreen } from './Authentication/ProfessionalLogin';
@@ -70,6 +71,10 @@ export default function App() {
                 element={<RequireClient><ClientBookingsScreen /></RequireClient>}
               />
               <Route
+                path="/client/profile"
+                element={<RequireClient><ClientProfileScreen /></RequireClient>}
+              />
+              <Route
                 path="/admin"
                 element={<RequireAdmin><AdminScreen /></RequireAdmin>}
               />
@@ -93,6 +98,7 @@ export default function App() {
               <Route path="/barbershops/:barbershopId/products" element={<ProductsScreen />} />
               <Route path="/products"     element={<Navigate to="/" replace />} />
               <Route path="/confirmation" element={<ConfirmationScreen />} />
+              <Route path="/confirmation/:bookingId" element={<ConfirmationScreen />} />
             </Routes>
           </BrowserRouter>
         </ProfessionalAuthProvider>

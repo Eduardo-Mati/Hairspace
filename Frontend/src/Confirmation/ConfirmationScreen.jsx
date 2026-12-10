@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Clock, CheckCircle2, AlertTriangle, Home } from 'lucide-react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { api } from '../lib/api';
 import { getBarbershopTheme } from '../lib/barbershopTheme';
@@ -22,25 +22,43 @@ const LOCATION_LABELS = {
 export function ConfirmationScreen() {
   const navigate = useNavigate();
   const location = useLocation();
-
-  // O id do agendamento chega via router state (navigate('/confirmation', { state: { bookingId } }))
-  const bookingId = location.state?.bookingId;
-  const confirmationCode = location.state?.confirmationCode;
+  const { bookingId: routeBookingId } = useParams();
+  const [searchParams] = useSearchParams();
+  const bookingId = routeBookingId || location.state?.bookingId;
+  const confirmationCode = searchParams.get('code') || location.state?.confirmationCode;
 
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(Boolean(bookingId && confirmationCode));
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!bookingId || !confirmationCode) return;
+    if (!bookingId || !confirmationCode) {
+      setLoading(false);
+      return undefined;
+    }
 
     let active = true;
-    api.getBooking(bookingId, confirmationCode)
-      .then((data) => { if (active) setBooking(data); })
-      .catch((err) => { if (active) setError(err.message); })
-      .finally(() => { if (active) setLoading(false); });
+    const loadBooking = () => api.getBooking(bookingId, confirmationCode)
+      .then((data) => {
+        if (active) {
+          setBooking(data);
+          setError('');
+        }
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    setLoading(true);
+    loadBooking();
+    const intervalId = window.setInterval(loadBooking, 30000);
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
   }, [bookingId, confirmationCode]);
 
   if (loading) {
@@ -55,13 +73,12 @@ export function ConfirmationScreen() {
     );
   }
 
-  // Sem id (acesso direto na URL) ou erro ao buscar: mesma tela de "nada encontrado" de antes.
-  if (!bookingId || error || !booking) {
+  if (!bookingId || !confirmationCode || !booking) {
     return (
       <div className="confirmation">
         <div className="confirmation__body">
           <p style={{ color: 'var(--color-dim)', fontFamily: 'var(--font-sans)' }}>
-            Nenhum agendamento encontrado.
+            {error || 'Não foi possível localizar este agendamento.'}
           </p>
           <PrimaryButton onClick={() => navigate('/')}>Voltar para o início</PrimaryButton>
         </div>
@@ -83,6 +100,7 @@ export function ConfirmationScreen() {
   return (
     <div className="confirmation barbershop-theme" style={theme}>
       <div className="confirmation__body">
+        {error && <p className="confirmation__error" role="alert">{error}</p>}
         {/* Ícone de status */}
         <div className={`confirmation__icon confirmation__icon--${status}`}>
           {(isPending || isRescheduleProposed) && <Clock size={36} />}
@@ -96,7 +114,7 @@ export function ConfirmationScreen() {
             <>
               <h2 className="confirmation__title">Solicitação enviada!</h2>
               <p className="confirmation__subtitle confirmation__subtitle--pending">
-                O barbeiro vai confirmar seu horário em breve.
+                O profissional vai confirmar seu horário em breve.
               </p>
             </>
           )}

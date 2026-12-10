@@ -15,11 +15,31 @@ const model = {
     );
     return rows[0];
   },
-  async findAllPhotos() {
+  async findPublicPhotos(barbershopId = null) {
+    if (barbershopId === null) {
+      const { rows } = await pool.query(
+        `SELECT id, image_url, label, sort_order, professional_id
+         FROM portfolio_photos
+         WHERE professional_id IS NULL
+         ORDER BY sort_order ASC, id ASC`
+      );
+      return rows;
+    }
+
     const { rows } = await pool.query(
-      `SELECT id, image_url, label, sort_order, professional_id
-       FROM portfolio_photos
-       ORDER BY sort_order ASC`
+      `SELECT photo.id, photo.image_url, photo.label, photo.sort_order,
+              photo.professional_id, professional.barbershop_id,
+              b.name AS barbershop_name, u.name AS professional_name
+       FROM portfolio_photos photo
+       JOIN professionals professional ON professional.id = photo.professional_id
+       JOIN users u ON u.id = professional.user_id
+       JOIN barbershops b ON b.id = professional.barbershop_id
+       WHERE professional.barbershop_id = $1
+         AND professional.active = true
+         AND b.active = true
+         AND b.owner_id IS NOT NULL
+       ORDER BY photo.sort_order ASC, photo.id ASC`,
+      [barbershopId]
     );
     return rows;
   },

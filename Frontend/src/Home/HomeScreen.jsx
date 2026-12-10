@@ -11,6 +11,17 @@ import './HomeScreen.css';
 
 const DEFAULT_CENTER = [-25.43, -49.27];
 
+function normalizeSearch(value) {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('pt-BR');
+}
+
+function getBusinessTypeLabel(barbershop) {
+  return barbershop.business_type === 'salon' ? 'Salão' : 'Barbearia';
+}
+
 function createBarbershopIcon(barbershop, selected) {
   const theme = getBarbershopTheme(barbershop);
   const primary = theme['--color-gold'];
@@ -62,10 +73,14 @@ export function HomeScreen() {
   const navigate = useNavigate();
   const { session: clientSession } = useClientAuth();
   const [barbershops, setBarbershops] = useState([]);
+  const [services, setServices] = useState([]);
   const [query, setQuery] = useState('');
+  const [businessType, setBusinessType] = useState('all');
   const [selectedBarbershopId, setSelectedBarbershopId] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [servicesLoading, setServicesLoading] = useState(true);
   const [error, setError] = useState('');
+  const [servicesError, setServicesError] = useState('');
   const cardRefs = useRef(new Map());
 
   useEffect(() => {
@@ -80,25 +95,34 @@ export function HomeScreen() {
       .finally(() => {
         if (active) setLoading(false);
       });
+    api.getServices()
+      .then((data) => {
+        if (active) setServices(data);
+      })
+      .catch((err) => {
+        if (active) setServicesError(err.message);
+      })
+      .finally(() => {
+        if (active) setServicesLoading(false);
+      });
 
     return () => { active = false; };
   }, []);
 
   const filteredBarbershops = useMemo(() => {
-    const normalizedQuery = query
-      .trim()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLocaleLowerCase('pt-BR');
+    const normalizedQuery = normalizeSearch(query.trim());
+    return barbershops.filter((shop) => {
+      if (businessType !== 'all' && shop.business_type !== businessType) return false;
+      if (!normalizedQuery) return true;
 
-    if (!normalizedQuery) return barbershops;
-
-    return barbershops.filter((shop) => shop.name
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLocaleLowerCase('pt-BR')
-      .includes(normalizedQuery));
-  }, [barbershops, query]);
+      const nameMatches = normalizeSearch(shop.name).includes(normalizedQuery);
+      const serviceMatches = services.some((service) => (
+        service.barbershop_id === shop.id
+        && normalizeSearch(service.name).includes(normalizedQuery)
+      ));
+      return nameMatches || serviceMatches;
+    });
+  }, [barbershops, businessType, query, services]);
 
   const selectedBarbershop = filteredBarbershops.find(
     (shop) => shop.id === selectedBarbershopId
@@ -147,7 +171,7 @@ export function HomeScreen() {
             zoom={12}
             scrollWheelZoom
             className="map-screen__leaflet"
-            aria-label="Mapa interativo de barbearias"
+            aria-label="Mapa interativo de barbearias e salões"
           >
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -181,10 +205,10 @@ export function HomeScreen() {
           </MapContainer>
         </div>
 
-        <aside className="map-screen__sidebar" aria-label="Barbearias disponíveis">
+        <aside className="map-screen__sidebar" aria-label="Locais disponíveis">
           <div className="map-screen__heading">
             <p className="map-screen__eyebrow">Seu próximo estilo começa aqui</p>
-            <h1>Encontre sua barbearia</h1>
+            <h1>Encontre seu local</h1>
             <p className="map-screen__description">
               Explore os locais disponíveis e escolha onde quer cuidar do visual.
             </p>
@@ -192,18 +216,35 @@ export function HomeScreen() {
 
           <label className="map-screen__search">
             <Search size={18} aria-hidden="true" />
-            <span className="sr-only">Buscar barbearia pelo nome</span>
+            <span className="sr-only">Buscar por nome ou serviço</span>
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar barbearia"
+              placeholder="Buscar por nome ou serviço"
               autoComplete="off"
             />
           </label>
 
+          <label className="map-screen__type-filter">
+            <span>Tipo de local</span>
+            <select
+              value={businessType}
+              onChange={(event) => setBusinessType(event.target.value)}
+            >
+              <option value="all">Todos</option>
+              <option value="barbershop">Barbearias</option>
+              <option value="salon">Salões</option>
+            </select>
+          </label>
+          {servicesError && (
+            <p className="map-screen__filter-error" role="status">
+              Não foi possível carregar a busca por serviço: {servicesError}
+            </p>
+          )}
+
           <div className="map-screen__results-heading">
-            <h2>Barbearias disponíveis</h2>
+            <h2>Locais disponíveis</h2>
             {!loading && !error && (
               <span>{filteredBarbershops.length}</span>
             )}
@@ -236,7 +277,7 @@ export function HomeScreen() {
                     <Scissors size={18} />
                   </span>
                   <span className="map-shop-card__copy">
-                    <span className="map-shop-card__eyebrow">Barbearia</span>
+                    <span className="map-shop-card__eyebrow">{getBusinessTypeLabel(shop)}</span>
                     <strong>{shop.name}</strong>
                     <span className="map-shop-card__hint">
                       {shop.id === selectedBarbershopId ? 'Local selecionado no mapa' : 'Toque para localizar no mapa'}
@@ -255,7 +296,11 @@ export function HomeScreen() {
             ))}
             {!loading && !error && filteredBarbershops.length === 0 && (
               <p className="map-screen__list-state">
-                {query ? 'Tente outra busca.' : 'Novos locais serão exibidos aqui quando estiverem disponíveis.'}
+                {servicesLoading && query.trim()
+                  ? 'Carregando serviços...'
+                  : query
+                    ? 'Tente outra busca.'
+                    : 'Novos locais serão exibidos aqui quando estiverem disponíveis.'}
               </p>
             )}
           </div>

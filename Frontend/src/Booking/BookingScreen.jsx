@@ -232,7 +232,7 @@ export function BookingScreen() {
         professional_id: professional.id,
         ...(location === 'home' ? { home_address: homeAddress.trim() } : {}),
       });
-      navigate('/confirmation', {
+      navigate(`/confirmation/${booking.id}?code=${encodeURIComponent(booking.confirmation_code)}`, {
         state: { bookingId: booking.id, confirmationCode: booking.confirmation_code },
       });
     } catch (submitError) {

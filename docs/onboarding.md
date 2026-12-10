@@ -42,6 +42,10 @@ interativo; a senha não é exibida nem passada como argumento. O comando bloque
 destinos remotos por padrão. `--allow-remote` exige confirmação digitando o
 host e o nome do banco e só deve ser usado após autorização explícita e backup.
 
+Clientes autenticados podem atualizar nome e endereço em `/client/profile`;
+telefone e e-mail são exibidos sem edição. A tela de confirmação da reserva
+mantém o identificador e o código na URL para permitir atualização direta.
+
 Admins entram em `/admin` para cuidar da equipe, serviços, produtos e portfólio
 da própria unidade. A gerência geral entra em `/general-manager` para gerenciar
 unidades e associar contas de admin existentes; essa área não mostra reservas

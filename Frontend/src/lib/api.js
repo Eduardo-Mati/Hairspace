@@ -81,10 +81,20 @@ export const api = {
   registerClient: (credentials) =>
     request('/auth/register', { method: 'POST', body: JSON.stringify(credentials) }),
   getCurrentUser: () => request('/auth/me', { auth: 'client' }),
+  updateClientProfile: (profile) => request('/auth/me', {
+    method: 'PATCH',
+    body: JSON.stringify(profile),
+    auth: 'client',
+  }),
   getBarbershops: () => request('/barbershops'),
   getBarbershop: (id) => request(`/barbershops/${encodeURIComponent(id)}`),
   getServices: () => request('/services'),
-  getPortfolio: () => request('/portfolio'),
+  getPortfolio: (barbershopId) => {
+    const query = barbershopId
+      ? `?${new URLSearchParams({ barbershop_id: String(barbershopId) })}`
+      : '';
+    return request(`/portfolio${query}`);
+  },
   getProducts: (barbershopId) => {
     const query = new URLSearchParams({ barbershop_id: String(barbershopId) });
     return request(`/products?${query}`);

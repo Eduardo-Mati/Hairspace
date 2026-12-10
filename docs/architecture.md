@@ -38,6 +38,8 @@ controllers e concentra SQL nos models.
 - Clientes e profissionais usam telefone normalizado para login; admins e
   gerência geral usam e-mail. Cadastro público cria somente clientes. A
   gerência geral é criada por CLI interativo privado.
+- Clientes autenticados podem atualizar somente nome e endereço em
+  `PATCH /auth/me`; telefone e e-mail são somente leitura nessa operação.
 - Reservas novas exigem sessão de cliente e são vinculadas ao serviço,
   profissional e cliente autenticado. Nome e telefone vêm da conta, não do
   corpo da requisição; preço e duração são snapshots.
@@ -49,7 +51,9 @@ controllers e concentra SQL nos models.
 - `notifications` persiste avisos internos por usuário e reserva. Quando
   `RESEND_API_KEY` e `RESEND_FROM_EMAIL` estão configurados, a API HTTP do
   Resend envia o e-mail pelo backend; a ausência de configuração ou falha do
-  provedor é registrada, sem criar dados fictícios ou afirmar sucesso.
+  provedor é registrada, sem criar dados fictícios ou afirmar sucesso. Novos
+  agendamentos notificam cliente, profissional vinculado e admin da unidade;
+  os painéis de cliente e admin atualizam a lista periodicamente.
 - `booking_messages` guarda mensagens privadas por reserva. A API autoriza
   somente cliente, profissional atribuído e admin da unidade; a conversa é
   encerrada após cancelamento, recusa ou conclusão. Cliente e profissional
@@ -60,6 +64,12 @@ controllers e concentra SQL nos models.
   A taxa domiciliar fica separada do preço do serviço e não integra os ganhos.
 - As rotas administrativas resolvem a barbearia pelo `id` do usuário no JWT e
   pelo `owner_id`; identificadores enviados pelo cliente não definem escopo.
+- O portfólio público sem filtro mostra somente fotos legadas sem profissional
+  atribuído. `GET /portfolio?barbershop_id=...` retorna fotos da unidade ativa,
+  incluindo os nomes do profissional e da unidade; a tela usa o tema do local.
+- A confirmação de reserva usa `/confirmation/:id?code=...`, além de preservar
+  os dados de navegação existentes, para continuar acessível após atualização
+  da página.
 
 Catálogo e consulta por código são públicos. Criação, histórico, cancelamento e
 resposta a propostas exigem papel `client`; gestão de reservas, equipe,

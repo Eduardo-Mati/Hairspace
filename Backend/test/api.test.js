@@ -199,6 +199,12 @@ beforeEach(async () => {
      RETURNING id`,
     ["https://example.test/legacy-photo.jpg", "Foto legada", 1]
   );
+  const { rows: assignedPhotoRows } = await pool.query(
+    `INSERT INTO portfolio_photos (image_url, label, sort_order, professional_id)
+     VALUES ($1, $2, $3, $4)
+     RETURNING id`,
+    ["https://example.test/shop-a-photo.jpg", "Corte da unidade A", 1, professionalRows[0].id]
+  );
   const bookingA = await insertBooking(shopA.id, serviceA.id, "Cliente da A", "09:00", "test-a");
   const bookingB = await insertBooking(shopB.id, serviceB.id, "Cliente da B", "09:00", "test-b");
 
@@ -217,6 +223,7 @@ beforeEach(async () => {
     productA,
     productB,
     portfolioPhotoId: photoRows[0].id,
+    assignedPortfolioPhotoId: assignedPhotoRows[0].id,
     bookingA,
     bookingB,
   };
@@ -348,6 +355,48 @@ test("client registration allows an omitted email but requires a valid phone and
     body: { name: "Senha curta", phone: "11999990054", password: "short" },
   });
   assert.equal(shortPassword.response.status, 400);
+});
+
+test("clients can update only their own name and address", async () => {
+  const missingToken = await request("/auth/me", {
+    method: "PATCH",
+    body: { name: "Sem sessão" },
+  });
+  assert.equal(missingToken.response.status, 401);
+
+  const token = await login(fixture.client.phone, "phone");
+  const updated = await request("/auth/me", {
+    method: "PATCH",
+    token,
+    body: { name: "Cliente atualizado", address: "Rua Nova, 42" },
+  });
+  assert.equal(updated.response.status, 200);
+  assert.equal(updated.data.name, "Cliente atualizado");
+  assert.equal(updated.data.address, "Rua Nova, 42");
+  assert.equal(updated.data.phone, fixture.client.phone);
+  assert.equal(updated.data.email, fixture.client.email);
+
+  const invalid = await request("/auth/me", {
+    method: "PATCH",
+    token,
+    body: { phone: "11999990099" },
+  });
+  assert.equal(invalid.response.status, 400);
+
+  const longAddress = await request("/auth/me", {
+    method: "PATCH",
+    token,
+    body: { address: "x".repeat(501) },
+  });
+  assert.equal(longAddress.response.status, 400);
+
+  const adminToken = await login(fixture.adminA.email);
+  const forbidden = await request("/auth/me", {
+    method: "PATCH",
+    token: adminToken,
+    body: { name: "Não deve alterar" },
+  });
+  assert.equal(forbidden.response.status, 403);
 });
 
 test("phone and email login are limited to their assigned account roles", async () => {
@@ -666,6 +715,19 @@ test("legacy portfolio photos are returned without an inferred professional", as
     sort_order: 1,
     professional_id: null,
   }]);
+
+  const scoped = await request(`/portfolio?barbershop_id=${fixture.shopA.id}`);
+  assert.equal(scoped.response.status, 200);
+  assert.deepEqual(scoped.data.map((photo) => photo.id), [fixture.assignedPortfolioPhotoId]);
+  assert.equal(scoped.data[0].barbershop_id, fixture.shopA.id);
+  assert.equal(scoped.data[0].professional_name, "Profissional A");
+  const otherShop = await request(`/portfolio?barbershop_id=${fixture.shopB.id}`);
+  assert.deepEqual(otherShop.data, []);
+
+  const invalid = await request("/portfolio?barbershop_id=invalid");
+  assert.equal(invalid.response.status, 400);
+  const missing = await request("/portfolio?barbershop_id=999999");
+  assert.equal(missing.response.status, 404);
 });
 
 test("active barbershops without an owner remain hidden from public endpoints", async () => {
@@ -820,6 +882,19 @@ test("booking chat is isolated and notification is readable by the client", asyn
   });
   assert.equal(notifications.response.status, 200);
   assert.ok(notifications.data.some((item) => item.booking_id === created.data.id));
+
+  const professionalNotifications = await request("/communication/notifications", {
+    token: professionalToken,
+  });
+  assert.ok(professionalNotifications.data.some(
+    (item) => item.booking_id === created.data.id && item.title === "Novo agendamento"
+  ));
+  const adminNotifications = await request("/communication/notifications", {
+    token: adminToken,
+  });
+  assert.ok(adminNotifications.data.some(
+    (item) => item.booking_id === created.data.id && item.title === "Novo agendamento"
+  ));
 });
 
 test("home estimate and booking snapshot use mocked route distance and shop fee", async () => {

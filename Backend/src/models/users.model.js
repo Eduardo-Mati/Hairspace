@@ -31,6 +31,17 @@ const model = {
     return rows[0] || null;
   },
 
+  async updateClientProfile(id, fields) {
+    const { rows } = await pool.query(
+      `UPDATE users
+       SET name = $2, address = $3
+       WHERE id = $1 AND role = 'client'
+       RETURNING id, name, email, phone, address, role`,
+      [id, fields.name, fields.address]
+    );
+    return rows[0] || null;
+  },
+
   async createUser(userData) {
     const { rows } = await pool.query(
       `INSERT INTO users (name, email, phone, address, password_hash, role)
