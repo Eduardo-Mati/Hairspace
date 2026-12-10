@@ -1,23 +1,31 @@
 # Hairspace
 
-Hairspace é um MVP de agendamento para várias barbearias. Clientes podem
-descobrir barbearias no mapa, consultar serviços e produtos e reservar um
-horário sem criar uma conta. Cada barbearia tem um painel administrativo para
-gerenciar reservas e personalizar o próprio perfil.
+Hairspace é um MVP para barbearias e salões. Clientes descobrem unidades,
+consultam catálogos, criam conta e acompanham reservas. Cada unidade tem admin
+próprio; profissionais e gerência geral têm papéis separados.
 
 ## Funcionalidades
 
 - Mapa com barbearias e catálogo de serviços e produtos por unidade.
-- Agendamento com nome e telefone; confirmação consultável após a reserva.
+- Reservas de clientes autenticados com seleção de profissional, data e horário
+  calculados a partir da escala, pausas e agendamentos existentes.
+- Painéis de cliente e profissional com estados, histórico, remarcações e
+  ganhos; agenda administrativa mensal por unidade.
+- Estimativa opcional de atendimento domiciliar por OpenRouteService.
+- Notificações internas persistidas e chat privado por reserva, com polling.
+- Entrega opcional de e-mail por Resend via configuração externa.
 - Painel administrativo com acesso restrito à própria barbearia.
 - Personalização do nome e das cores de cada barbearia.
-- Portfólio compartilhado entre as barbearias.
+- Cadastro e login de cliente/profissional por telefone; admin e gerência geral
+  autenticam por e-mail.
+- Cadastro administrativo de profissionais, serviços, expediente e pausas.
+- Portfólio legado preservado, com associação opcional a profissionais.
 
 ## Tecnologias
 
 - **Frontend:** React 19, Vite, React Router e Leaflet/OpenStreetMap.
 - **Backend:** Node.js (ES modules), Express 5 e PostgreSQL com `pg`.
-- **Testes de API:** `node:test`.
+- **Testes de API e banco:** `node:test`, incluindo regressões de migration.
 
 ## Estrutura do repositório
 
@@ -36,7 +44,9 @@ Pré-requisitos: Node.js, npm e PostgreSQL local.
    ```
 
    Edite `Backend/.env` para usar um banco PostgreSQL **local** e defina um
-   `JWT_SECRET` adequado. Nunca versione nem compartilhe o arquivo `.env`.
+   `JWT_SECRET` adequado. Para estimativas domiciliares, configure também
+   `OPENROUTESERVICE_API_KEY`. Para notificações por e-mail, configure
+   `RESEND_API_KEY` e `RESEND_FROM_EMAIL`. Nunca versione nem compartilhe o arquivo `.env`.
 
 2. Instale as dependências e inicialize o banco de desenvolvimento:
 
@@ -66,6 +76,13 @@ Pré-requisitos: Node.js, npm e PostgreSQL local.
 
    O frontend usa `http://localhost:3000` como API padrão. Para outra URL,
    configure `VITE_API_URL` em `Frontend/.env`.
+
+   Para um banco local existente, aplique `npm run db:migrate:products` se a
+   migration de produtos ainda não tiver sido executada e depois
+   `npm run db:migrate:domain` e `npm run db:migrate:scheduling`, sempre após
+   confirmar o destino e fazer backup.
+   Para provisionar a conta privada de gerência geral, use
+   `npm run db:create-manager` num terminal interativo.
 
 ## Verificação
 

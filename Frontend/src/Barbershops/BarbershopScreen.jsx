@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, MapPin } from 'lucide-react';
+import { ArrowLeft, MapPin, PackageOpen, Scissors } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { api } from '../lib/api';
@@ -48,7 +48,7 @@ export function BarbershopScreen() {
         </button>
       </header>
 
-      <section className="barbershop-screen__body">
+      <div className="barbershop-screen__body">
         {loading && <p className="screen-state">Carregando barbearia...</p>}
         {!loading && error && (
           <p className="screen-state screen-state--error">{error}</p>
@@ -56,52 +56,72 @@ export function BarbershopScreen() {
         {!loading && !error && barbershop && (
           <>
             <div className="barbershop-screen__intro">
-              <span className="barbershop-screen__eyebrow">Hairspace · Curitiba</span>
-              <h1>{barbershop.name}</h1>
-              <p><MapPin size={15} />{barbershop.address}</p>
+              <div className="barbershop-screen__intro-copy">
+                <span className="barbershop-screen__eyebrow">Conheça este espaço</span>
+                <h1>{barbershop.name}</h1>
+                <p><MapPin size={16} aria-hidden="true" />{barbershop.address}</p>
+              </div>
               <button
                 className="barbershop-screen__products"
                 type="button"
                 onClick={() => navigate(`/barbershops/${barbershop.id}/products`)}
               >
+                <PackageOpen size={17} aria-hidden="true" />
                 Ver produtos
               </button>
             </div>
 
-            <div className="barbershop-screen__services">
-              {barbershop.services.map((service) => (
-                <article className="barbershop-service" key={service.id}>
-                  <div className="barbershop-service__main">
-                    <span className="barbershop-service__icon" aria-hidden="true">
-                      {service.icon || '✂️'}
-                    </span>
-                    <div className="barbershop-service__details">
-                      <div className="barbershop-service__heading">
-                        <h3>{service.name}</h3>
-                        <span>{formatPrice(service.price_cents)}</span>
+            <section
+              className="barbershop-screen__service-section"
+              aria-labelledby="barbershop-services-title"
+            >
+              <div className="barbershop-screen__section-heading">
+                <div>
+                  <span className="barbershop-screen__eyebrow">Escolha o que combina com você</span>
+                  <h2 id="barbershop-services-title">Serviços</h2>
+                </div>
+                {barbershop.services.length > 0 && (
+                  <span className="barbershop-screen__service-count">
+                    {barbershop.services.length}
+                  </span>
+                )}
+              </div>
+              <div className="barbershop-screen__services">
+                {barbershop.services.map((service) => (
+                  <article className="barbershop-service" key={service.id}>
+                    <div className="barbershop-service__main">
+                      <span className="barbershop-service__icon" aria-hidden="true">
+                        <Scissors size={19} />
+                      </span>
+                      <div className="barbershop-service__details">
+                        <div className="barbershop-service__heading">
+                          <h3>{service.name}</h3>
+                          <span>{formatPrice(service.price_cents)}</span>
+                        </div>
+                        {service.description && <p>{service.description}</p>}
+                        <small>{service.duration_minutes} min</small>
                       </div>
-                      <p>{service.description}</p>
-                      <small>~{service.duration_minutes} min</small>
                     </div>
-                  </div>
-                  <button
-                    className="barbershop-service__choose"
-                    type="button"
-                    onClick={() => navigate(
-                      `/barbershops/${barbershop.id}/services/${service.id}/booking`
-                    )}
-                  >
-                    Escolher serviço
-                  </button>
-                </article>
-              ))}
-              {barbershop.services.length === 0 && (
-                <p className="screen-state">Esta barbearia ainda não tem serviços disponíveis.</p>
-              )}
-            </div>
+                    <button
+                      className="barbershop-service__choose"
+                      type="button"
+                      aria-label={`Agendar ${service.name}`}
+                      onClick={() => navigate(
+                        `/barbershops/${barbershop.id}/services/${service.id}/booking`
+                      )}
+                    >
+                      Agendar
+                    </button>
+                  </article>
+                ))}
+                {barbershop.services.length === 0 && (
+                  <p className="screen-state">Esta barbearia ainda não tem serviços disponíveis.</p>
+                )}
+              </div>
+            </section>
           </>
         )}
-      </section>
+      </div>
 
       {!loading && error && (
         <div className="barbershop-screen__footer">

@@ -5,19 +5,26 @@ const ADMIN_FIELDS = `
   owner_id,
   name,
   address,
+  business_type,
+  logo_url,
   latitude,
   longitude,
   primary_color,
   accent_color,
+  timezone,
+  home_rate_cents_per_km,
+  home_min_fee_cents,
+  home_max_distance_meters,
   active
 `;
 
 const model = {
   async findAllActive() {
     const { rows } = await pool.query(
-      `SELECT id, name, latitude, longitude, primary_color, accent_color
+      `SELECT id, name, business_type, logo_url, latitude, longitude,
+              primary_color, accent_color
        FROM barbershops
-       WHERE active = true
+       WHERE active = true AND owner_id IS NOT NULL
        ORDER BY name, id`
     );
     return rows;
@@ -25,9 +32,11 @@ const model = {
 
   async findActiveById(id) {
     const { rows } = await pool.query(
-      `SELECT id, name, address, latitude, longitude, primary_color, accent_color
+      `SELECT id, name, address, business_type, logo_url, latitude, longitude,
+              primary_color, accent_color, timezone,
+              home_rate_cents_per_km, home_min_fee_cents, home_max_distance_meters
        FROM barbershops
-       WHERE id = $1 AND active = true`,
+       WHERE id = $1 AND active = true AND owner_id IS NOT NULL`,
       [id]
     );
     return rows[0] || null;
@@ -35,7 +44,8 @@ const model = {
 
   async findActiveByIdWithServices(id) {
     const { rows } = await pool.query(
-      `SELECT b.id, b.name, b.address, b.latitude, b.longitude,
+      `SELECT b.id, b.name, b.address, b.business_type, b.logo_url,
+             b.latitude, b.longitude,
               b.primary_color, b.accent_color,
               COALESCE(
                 json_agg(
@@ -52,7 +62,9 @@ const model = {
               ) AS services
        FROM barbershops b
        LEFT JOIN services s ON s.barbershop_id = b.id AND s.active = true
-       WHERE b.id = $1 AND b.active = true
+       WHERE b.id = $1
+         AND b.active = true
+         AND b.owner_id IS NOT NULL
        GROUP BY b.id`,
       [id]
     );
@@ -74,6 +86,9 @@ const model = {
       name: "name",
       primary_color: "primary_color",
       accent_color: "accent_color",
+      home_rate_cents_per_km: "home_rate_cents_per_km",
+      home_min_fee_cents: "home_min_fee_cents",
+      home_max_distance_meters: "home_max_distance_meters",
     };
     const updates = Object.entries(fields).filter(([field]) => columns[field]);
     if (updates.length === 0) return null;

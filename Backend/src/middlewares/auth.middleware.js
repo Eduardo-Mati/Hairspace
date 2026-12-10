@@ -19,12 +19,13 @@ export function requireAuth(req, res, next) {
   }
 }
 
-export function requireRole(role) {
+export function requireRole(...roles) {
+  const allowedRoles = new Set(roles);
   return (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({ message: "Autenticação necessária." });
     }
-    if (req.user.role !== role) {
+    if (!allowedRoles.has(req.user.role)) {
       return res.status(403).json({ message: "Acesso não autorizado." });
     }
     next();

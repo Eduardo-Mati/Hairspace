@@ -1,12 +1,15 @@
 # Hairspace — Plano e Casos de Teste
 
-**Versão:** 1.2
-**Data:** 2026-11-26
+**Versão:** 1.4
+**Data:** 2026-12-09
 **Escopo:** Frontend React/Vite, API Express e PostgreSQL local multi-barbearias.
 
 ## 1. Objetivo
 
-Validar os fluxos críticos observados no produto: mapa e catálogo por barbearia, disponibilidade de horários, criação e consulta de agendamentos e autenticação administrativa. O plano também cobre validações de entrada, isolamento entre barbearias, autorização e os checks automatizados do projeto.
+Validar os fluxos críticos observados no produto: mapa e catálogo por unidade,
+disponibilidade, criação/consulta de agendamentos e autenticação por papel. O
+plano também cobre migrations aditivas, validações de entrada, isolamento entre
+unidades e checks automatizados.
 
 ## 2. Pré-condições
 
@@ -23,8 +26,18 @@ Validar os fluxos críticos observados no produto: mapa e catálogo por barbeari
    Pop-Location
    ```
 
+Para a suíte, inicialize o banco UTF-8 `hairspace_test` local com o schema
+atual usando `npm run db:reset`, depois de confirmar que a URL aponta para
+localhost e para esse banco. A migration automatizada usa schema isolado nesse
+banco e remove o schema de teste ao terminar.
+
 5. Backend iniciado com `Push-Location Backend; npm run dev`.
 6. Frontend iniciado com `Push-Location Frontend; npm run dev`.
+
+Em banco existente que já recebeu a migration de produtos, aplicar
+`npm run db:migrate:domain` e `npm run db:migrate:scheduling` após confirmar
+ambiente e backup. `db:reset` deve ser usado somente num banco local
+descartável.
 
 Para executar `npm test`, crie um banco UTF-8 local separado chamado
 `hairspace_test` e defina `DATABASE_URL` somente na sessão do terminal. A suíte
@@ -67,25 +80,25 @@ O usuário criado pelo seed deve ser usado somente em desenvolvimento. Não reut
 
 | ID | Caso | Passos | Resultado esperado |
 |---|---|---|---|
-| TC-006 | Horários disponíveis | `GET /bookings/available?barbershop_id=:id&date=AAAA-MM-DD` para um dia útil futuro | HTTP 200 com `date`, `slots`, `available` e `taken` da barbearia informada. |
+| TC-006 | Horários disponíveis | `GET /bookings/available?barbershop_id=:id&service_id=:id&professional_id=:id&date=AAAA-MM-DD` | HTTP 200; slots respeitam expediente, pausas, indisponibilidades, duração e reservas. |
 | TC-007 | Data ausente | `GET /bookings/available` | HTTP 400 com mensagem indicando data obrigatória ou formato inválido. |
-| TC-008 | Agendamento válido | `POST /bookings` com nome, telefone, data futura, horário, local, `barbershop_id` e `service_id` válidos | HTTP 201; reserva `pending` associada à barbearia e serviço informados. |
-| TC-009 | Campos obrigatórios | Executar uma tentativa por vez, omitindo individualmente cada campo obrigatório do corpo de criação | Cada tentativa retorna HTTP 400; nenhuma reserva é criada. |
+| TC-008 | Agendamento válido | Cliente autenticado envia data futura, horário, local, `barbershop_id`, `service_id` e `professional_id` válidos em `POST /bookings` | HTTP 201; reserva `pending` associada ao cliente autenticado, barbearia, serviço e profissional. |
+| TC-009 | Campos obrigatórios | Omitir individualmente os campos obrigatórios do pedido autenticado | Cada tentativa retorna HTTP 400; nenhuma reserva é criada. |
 | TC-010 | Data inválida | Enviar `2026-02-31` ou formato diferente de `AAAA-MM-DD` | HTTP 400; nenhuma reserva nem registro relacionado é criado. |
 | TC-011 | Data passada | Enviar uma data anterior ao dia atual | HTTP 400; nenhuma reserva é criada. |
 | TC-012 | Domingo | Enviar um domingo futuro | HTTP 400; nenhuma reserva é criada. |
 | TC-013 | Local inválido | Enviar local diferente de `barbershop` ou `home` | HTTP 400; nenhuma reserva é criada. |
 | TC-014 | Horário inválido | Enviar horário fora da lista de slots | HTTP 400; nenhuma reserva é criada. |
-| TC-015 | Horário duplicado, inclusive concorrente | Criar duas reservas para a mesma data e horário. Repetir o cenário enviando as duas requisições simultaneamente | Em execução sequencial, a primeira retorna HTTP 201 e a segunda HTTP 409. Em execução simultânea, somente uma reserva é persistida; a outra requisição é rejeitada conforme o contrato (preferencialmente HTTP 409). Não pode haver duplicidade no banco. |
-| TC-016 | Espaços no nome/telefone | Enviar valores com espaços nas extremidades | Valores são normalizados conforme as regras do projeto; a resposta e o registro persistido refletem a normalização. |
+| TC-015 | Horário duplicado | Criar duas reservas para a mesma unidade, profissional, data e horário | Primeira chamada HTTP 201; segunda HTTP 409; somente uma reserva fica persistida. |
+| TC-016 | Identidade do cliente | Enviar `name` e `phone` adulterados no corpo de um pedido autenticado | HTTP 201; nome e telefone persistidos vêm da conta do cliente, não do corpo. |
 
 ### 4.3 Confirmação
 
 | ID | Caso | Passos | Resultado esperado |
 |---|---|---|---|
-| TC-017 | Consultar reserva com código | Usar `GET /bookings/:id?code=...` com dados retornados na criação | HTTP 200 e dados da reserva autorizados para consulta. |
+| TC-017 | Consultar reserva com código | Usar `GET /bookings/:id?code=...` com dados retornados na criação | HTTP 200 e detalhes autorizados, incluindo unidade e serviço. |
 | TC-018 | Código ausente/incorreto | Consultar o mesmo ID sem código ou com código errado | HTTP 404; dados da reserva não são expostos. |
-| TC-019 | Tela de confirmação | Concluir agendamento pelo frontend | Tela exibe nome, data, horário, local e status correto. |
+| TC-019 | Tela de confirmação | Concluir agendamento pelo frontend | Tela exibe barbearia, serviço, profissional, valores e estado correto. |
 
 ### 4.4 Autenticação e autorização
 
@@ -94,16 +107,33 @@ O usuário criado pelo seed deve ser usado somente em desenvolvimento. Não reut
 | TC-020 | Login válido | `POST /auth/login` com credenciais de um admin local | HTTP 200; token JWT e dados não sensíveis do usuário, incluindo `role=admin`. |
 | TC-021 | Login inválido | Usar senha errada ou e-mail inexistente | HTTP 401; mensagem genérica, sem indicar qual credencial falhou. |
 | TC-022 | Corpo incompleto no login | Omitir e-mail ou senha | HTTP 400. |
-| TC-023 | Rotas admin sem token | Chamar `GET /admin/barbershop`, `GET /admin/bookings?date=...`, `PATCH /admin/barbershop` e `PATCH /admin/bookings/:id/status` sem `Authorization` | Todas retornam HTTP 401; nenhuma alteração ocorre. |
+| TC-023 | Rotas protegidas sem token | Chamar uma rota de cliente, admin e profissional sem `Authorization` | Todas retornam HTTP 401; nenhuma alteração ocorre. |
 | TC-024 | Token inválido | Enviar Bearer token inválido a uma rota de admin | HTTP 401; nenhum dado administrativo é retornado. |
 | TC-025 | Papel sem permissão | Autenticar usuário com `role=client` e chamar rotas admin de leitura e alteração | HTTP 403; os dados permanecem inalterados. |
-| TC-026 | Isolamento entre barbearias | Admin A lista reservas na data de uma reserva de B e tenta alterar a reserva de B | A listagem de A não contém reservas de B; a alteração da reserva de B retorna HTTP 404. |
+| TC-026 | Isolamento entre barbearias | Admin A lista reservas no mês de uma reserva de B e tenta alterar a reserva de B | A listagem de A não contém reservas de B; a alteração da reserva de B retorna HTTP 404. |
 | TC-027 | Cor inválida | Admin envia cor fora do formato `#RRGGBB` em `PATCH /admin/barbershop` | HTTP 400; nome e cores persistidos não mudam. |
 | TC-028 | Serviço de outra barbearia | Criar reserva com `barbershop_id` de A e `service_id` de B | HTTP 400; nenhuma reserva é inserida. |
-| TC-029 | Alteração autorizada de status | Admin altera uma reserva da própria barbearia por `PATCH /admin/bookings/:id/status` | HTTP 200; status atualizado e persistido no banco. |
+| TC-029 | Alteração autorizada de status | Admin confirma, recusa, conclui ou propõe remarcação para uma reserva própria | HTTP 200; estado e evento são persistidos. |
 | TC-030 | Reserva multi-barbearia e duplicidade | Criar reserva válida com barbearia/serviço correspondentes e repetir a mesma data e horário | Primeira chamada HTTP 201; repetição HTTP 409; a reserva mantém a associação correta. |
 | TC-031 | Telefone acima do limite | Enviar mais de 11 dígitos no telefone ao criar uma reserva | HTTP 400; nenhuma reserva é inserida. O formulário aceita até 11 dígitos e remove caracteres não numéricos. |
 | TC-032 | Isolamento de produtos | Consultar produtos das barbearias A e B, omitir `barbershop_id` e informar ID inexistente | Cada consulta retorna apenas os produtos da unidade indicada; sem ID retorna HTTP 400 e barbearia inexistente HTTP 404. |
+| TC-033 | Cadastro de cliente | `POST /auth/register` com nome, telefone formatado, senha e e-mail/endereço opcionais | HTTP 201; papel é `client`, telefone é normalizado, senha é armazenada como hash e resposta contém JWT sem hash. |
+| TC-034 | Telefone duplicado | Registrar dois clientes com o mesmo telefone, incluindo formatos distintos | Primeiro cadastro HTTP 201; segundo HTTP 409; só uma conta permanece. |
+| TC-035 | E-mail opcional e duplicado | Registrar cliente sem e-mail; depois tentar cadastrar e-mail já usado com outra capitalização | Cadastro sem e-mail funciona; duplicidade normalizada retorna HTTP 409. |
+| TC-036 | Escalada de papel no cadastro público | Enviar `role=admin`, `professional` ou `general_manager` para `/auth/register` | HTTP 400; nenhuma conta privilegiada é criada. |
+| TC-037 | Login por papel | Cliente/profissional usam telefone; admin/gerente usam e-mail; tentar e-mail para cliente | Papéis usam somente o identificador autorizado; credenciais inválidas recebem HTTP 401. |
+| TC-038 | Isolamento de serviços por profissional | Associar profissional da unidade A a serviço da unidade B e reservar esse serviço com profissional A | O banco rejeita os vínculos cruzados; nenhum dado é alterado. |
+| TC-039 | Migrations de domínio e agenda em dados legados | Executar migrations 002 e 003 em schema legado e repetir ambas | Registros permanecem; horários legados são convertidos; vínculos de cliente/profissional não são inventados; reexecução não falha. |
+| TC-040 | Unidade sem admin | Criar unidade ativa com `owner_id` nulo e consultar lista/detalhe públicos | Registro permitido; unidade não aparece em `GET /barbershops` nem é consultável em `GET /barbershops/:id`. |
+| TC-041 | Provisionamento privado da gerência | Executar `db:create-manager` em terminal local e tentar sem terminal; tentar destino remoto sem confirmação | Conta é criada somente após prompts válidos; senha não aparece; modo não interativo/remoto não autorizado é recusado. A suíte automatizada verifica as recusas; o caminho interativo de sucesso permanece manual. |
+| TC-042 | Cadastro de profissional e escala | Admin cria profissional com serviço da própria unidade, expediente e pausa | HTTP 201; senha não é exposta; profissional autentica com papel próprio e escala/pausa aparecem no painel. |
+| TC-043 | Proposta e resposta de remarcação | Admin propõe novo horário; cliente aceita ou rejeita | Estados e horário seguem a resposta; histórico registra proposta e decisão; cliente só altera reserva própria. |
+| TC-044 | Cancelamento de cliente | Cliente cancela reserva própria antes do atendimento e tenta cancelar reserva alheia ou passada | Própria é cancelada; demais operações são recusadas sem alterar dados; eventos são registrados. |
+| TC-045 | Agenda mensal e ganhos | Consultar agenda/ganhos como admin e profissional, incluindo taxa domiciliar | Cada papel vê somente seu escopo; ganhos somam serviços concluídos e excluem taxa de deslocamento. |
+| TC-046 | Estimativa domiciliar | Com `fetch` do OpenRouteService mockado, solicitar estimativa e criar reserva domiciliar | Distância e taxa retornam conforme configuração da unidade; POST recalcula valores e persiste snapshots sem chamada real ao provedor. |
+| TC-047 | Disponibilidade por profissional | Consultar profissional com expediente, pausa e reserva existente | Horários bloqueados não aparecem como disponíveis; slots são calculados pela API e respeitam a duração do serviço. |
+| TC-048 | Chat privado por reserva | Cliente, profissional atribuído e usuário alheio acessam `GET/POST /communication/bookings/:id/messages` | Participantes autorizados trocam mensagens; usuário alheio recebe 404; mensagens são bloqueadas após cancelamento, recusa ou conclusão. |
+| TC-049 | Notificações e leitura | Criar reserva e consultar notificações como cliente/profissional | Conta recebe notificação persistida da própria reserva; marcação individual usa escopo do usuário; usuário alheio não vê nem altera a notificação. |
 
 ## 5. Checks automatizados
 
@@ -137,6 +167,9 @@ Os comandos acima devem ser conferidos com os scripts e a estrutura reais dos di
 | Login administrativo | TC-020 a TC-022 |
 | Rotas administrativas e papéis | TC-023 a TC-026 |
 | Validação multi-barbearias | TC-027 a TC-030 |
+| Contas e migração de domínio | TC-033 a TC-041 |
+| Disponibilidade, ciclo de reserva e horário | TC-006 a TC-016, TC-038, TC-042 a TC-044, TC-047 |
+| Atendimento domiciliar e ganhos | TC-045 a TC-046 |
 | Qualidade de build e dependências | Checks automatizados |
 
 ## 7. Registro de execução
@@ -149,6 +182,8 @@ Para cada execução, registrar data, ambiente, commit, executor, caso, status, 
 | 2026-11-26 | Windows, commit `bfe2aa4` | TC-023 a TC-030 e checks automatizados | Aprovado | `npm test`: 6/6; `db:reset`; lint, build, `node --check` e audits sem vulnerabilidades altas | PostgreSQL 17 temporário, local e UTF-8; cluster e dados descartáveis removidos. Teste detectou e corrigiu resposta desatualizada no PATCH de status. |
 | 2026-12-03 | Windows, worktree local | TC-031 e checks de regressão | Aprovado | `npm test`: 7/7; lint, build e `node --check` passaram | PostgreSQL 17 temporário localhost/hairspace_test UTF-8; cluster descartável removido. |
 | 2026-12-03 | Windows, branch `etapa-6-produtos-por-barbearia` | TC-004 e TC-032 | Aprovado | `npm test`: 8/8; seed: 20 produtos/5 barbearias; migração legada verificada duas vezes; lint, build e `node --check` passaram | PostgreSQL 17 temporário localhost/UTF-8; dados e clusters descartáveis removidos. |
+| 2026-12-09 | Windows, branch `melhoria-fase-2-modelo-dominio` | Regressões de contas/papéis, isolamento, unidade sem admin, migration e guardas do CLI (TC-033 a TC-040 automatizados; TC-041 parcial) | Aprovado | `npm test`: 16/16; `npm run db:reset`; `node --check` em todos os `.js` do Backend; `git diff --check` | PostgreSQL 17 temporário localhost/hairspace_test UTF-8. O fluxo interativo bem-sucedido do CLI não foi executado; frontend não foi alterado nesta fase. |
+| 2026-12-09 | Windows, branch `melhoria-fase-3-agenda-reservas` | Agenda por profissional, contas, reservas, remarcação, estimativa mockada, ganhos e migrations | Aprovado | `npm test`: 23/23; `npm run db:reset` somente em `localhost/hairspace_test`; lint, build, `node --check` e demonstração browser do mapa à confirmação | PostgreSQL 17 temporário localhost/UTF-8; OpenRouteService foi mockado nos testes; fixtures e senha do cliente eram fictícios/temporários. |
 
 **Status sugeridos:** Não executado, Aprovado, Reprovado, Bloqueado ou Não aplicável.
 

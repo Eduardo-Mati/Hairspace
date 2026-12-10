@@ -1,26 +1,28 @@
-/* ==============================
-   Hairspace — Global CSS
-   ============================== */
-
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
-  --color-bg:      #0f0f0f;
-  --color-surface: #1a1712;
-  --color-surface2:#1e1a16;
-  --color-border:  #2a2520;
-  --color-gold:    #C9A84C;
-  --color-gold-h:  #d4b05c;
-  --color-text:    #f0ede0;
-  --color-muted:   #b0a898;
-  --color-dim:     #7a7060;
-  --color-faint:   #4a4540;
-  --color-darker:  #3a3530;
+  --color-bg: #171717;
+  --color-surface: #202020;
+  --color-surface2: #262626;
+  --color-border: #353535;
+  --color-accent: #c7f36b;
+  --color-accent-hover: #d7ff8b;
+  --color-gold: var(--color-accent);
+  --color-gold-h: var(--color-accent-hover);
+  --color-text: #ffffff;
+  --color-muted: #a3a3a3;
+  --color-dim: #8e8e8e;
+  --color-faint: #737373;
+  --color-darker: #525252;
 
-  --font-display: 'Playfair Display', Georgia, serif;
-  --font-sans:    'DM Sans', system-ui, sans-serif;
+  --font-display: 'Manrope', system-ui, sans-serif;
+  --font-sans: 'Manrope', system-ui, sans-serif;
 
-  --radius: 2px;
+  --radius: 14px;
+  --radius-sm: 9px;
+  --radius-pill: 999px;
+  --shadow-card: 0 14px 36px rgb(0 0 0 / 22%);
+  --transition-ui: 180ms ease;
 }
 
 *, *::before, *::after {
@@ -48,8 +50,19 @@ button {
   font-family: inherit;
 }
 
-input {
+input,
+textarea,
+select {
   font-family: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
 }
 
 /* Estado compartilhado de carregamento/erro nas telas que buscam dados da API */
