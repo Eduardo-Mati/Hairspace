@@ -108,6 +108,104 @@
   text-align: right;
 }
 
+.professional-list__schedule {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.professional-list__schedule .is-inactive {
+  color: #e58b8b;
+}
+
+.professional-list__schedule button,
+.professional-edit-schedule > button,
+.professional-edit-break > button,
+.professional-edit-form__actions > button:last-child,
+.professional-edit-form fieldset > button {
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.professional-edit-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.professional-edit-form h3 {
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+
+.professional-edit-form > label {
+  display: grid;
+  gap: 6px;
+  color: var(--color-dim);
+  font-size: 11px;
+}
+
+.professional-edit-form input:not([type="checkbox"]),
+.professional-edit-form textarea,
+.professional-edit-schedule select {
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.professional-edit-form textarea {
+  min-height: 72px;
+}
+
+.professional-edit-form__checkbox {
+  display: flex !important;
+  align-items: center;
+  gap: 8px !important;
+}
+
+.professional-edit-schedule {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.7fr) repeat(2, minmax(100px, 1fr)) auto;
+  gap: 9px;
+  align-items: end;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.professional-edit-schedule label,
+.professional-edit-break label {
+  display: grid;
+  gap: 5px;
+  color: var(--color-dim);
+  font-size: 10px;
+}
+
+.professional-edit-break {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: end;
+  gap: 8px;
+}
+
+.professional-edit-form__actions {
+  display: flex;
+  gap: 8px;
+}
+
 @media (max-width: 640px) {
   .professional-day__times {
     grid-template-columns: 1fr;
@@ -121,5 +219,13 @@
   .professional-list__item span {
     max-width: none;
     text-align: left;
+  }
+
+  .professional-list__schedule {
+    justify-items: start;
+  }
+
+  .professional-edit-schedule {
+    grid-template-columns: 1fr 1fr;
   }
 }

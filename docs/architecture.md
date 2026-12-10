@@ -29,8 +29,9 @@ controllers e concentra SQL nos models.
   Serviços, reservas e produtos pertencem a uma unidade.
 - Profissionais têm conta de usuário e perfil ligado a uma unidade. A tabela
   de associação limita seus serviços à mesma unidade; horários semanais e
-  pausas são guardados por profissional. O admin da unidade cria profissionais
-  e configura os vínculos e escalas.
+  pausas são guardados por profissional. O admin da unidade cria e atualiza
+  perfis, vínculos e escalas; profissionais podem registrar indisponibilidades
+  próprias, sem sobrepor reservas ativas.
 - Reservas antigas não são associadas automaticamente a clientes/profissionais.
   Fotos antigas do portfólio mantêm `professional_id` nulo até atribuição
   administrativa.
@@ -61,9 +62,13 @@ controllers e concentra SQL nos models.
   pelo `owner_id`; identificadores enviados pelo cliente não definem escopo.
 
 Catálogo e consulta por código são públicos. Criação, histórico, cancelamento e
-resposta a propostas exigem papel `client`; gestão de reservas e equipe exige
-papel `admin`; leitura/alteração de reservas e ganhos do profissional exige
-papel `professional`. Os escopos são derivados do JWT.
+resposta a propostas exigem papel `client`; gestão de reservas, equipe,
+serviços, produtos e portfólio da unidade exige papel `admin`. O admin só pode
+alterar registros associados à unidade cujo `owner_id` corresponde ao usuário
+do JWT. A gerência geral usa `/general-manager` para criar/editar/ativar
+unidades e atribuir admins; essas respostas não incluem reservas nem dados de
+clientes. Leitura/alteração de reservas, ganhos e indisponibilidades próprias
+exige papel `professional`. Os escopos são derivados do JWT.
 
 ## Frontend
 

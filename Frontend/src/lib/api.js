@@ -150,6 +150,66 @@ export const api = {
     body: JSON.stringify(professional),
     auth: true,
   }),
+  updateAdminProfessional: (id, professional) => request(`/admin/professionals/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(professional),
+    auth: true,
+  }),
+  getAdminServices: () => request('/admin/services', { auth: true }),
+  createAdminService: (service) => request('/admin/services', {
+    method: 'POST',
+    body: JSON.stringify(service),
+    auth: true,
+  }),
+  updateAdminService: (id, service) => request(`/admin/services/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(service),
+    auth: true,
+  }),
+  getAdminProducts: () => request('/admin/products', { auth: true }),
+  createAdminProduct: (product) => request('/admin/products', {
+    method: 'POST',
+    body: JSON.stringify(product),
+    auth: true,
+  }),
+  updateAdminProduct: (id, product) => request(`/admin/products/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(product),
+    auth: true,
+  }),
+  getAdminPortfolio: () => request('/admin/portfolio', { auth: true }),
+  getAdminPortfolioProfessionals: () => request('/admin/portfolio-professionals', { auth: true }),
+  createAdminPortfolioPhoto: (photo) => request('/admin/portfolio', {
+    method: 'POST',
+    body: JSON.stringify(photo),
+    auth: true,
+  }),
+  updateAdminPortfolioPhoto: (id, photo) => request(`/admin/portfolio/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(photo),
+    auth: true,
+  }),
+  deleteAdminPortfolioPhoto: (id) => request(`/admin/portfolio/${id}`, {
+    method: 'DELETE',
+    auth: true,
+  }),
+  getGeneralManagerBarbershops: () => request('/general-manager/barbershops', { auth: true }),
+  getGeneralManagerAdminCandidates: (barbershopId) => {
+    const query = barbershopId
+      ? `?${new URLSearchParams({ barbershop_id: String(barbershopId) })}`
+      : '';
+    return request(`/general-manager/admin-candidates${query}`, { auth: true });
+  },
+  createGeneralManagerBarbershop: (barbershop) => request('/general-manager/barbershops', {
+    method: 'POST',
+    body: JSON.stringify(barbershop),
+    auth: true,
+  }),
+  updateGeneralManagerBarbershop: (id, barbershop) => request(`/general-manager/barbershops/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(barbershop),
+    auth: true,
+  }),
   getProfessionalBookings: (month) => {
     const query = new URLSearchParams({ month });
     return request(`/professional/bookings?${query}`, { auth: 'professional' });
@@ -166,6 +226,19 @@ export const api = {
       auth: 'professional',
     },
   ),
+  getProfessionalUnavailability: (month) => {
+    const query = new URLSearchParams({ month });
+    return request(`/professional/unavailability?${query}`, { auth: 'professional' });
+  },
+  createProfessionalUnavailability: (unavailability) => request('/professional/unavailability', {
+    method: 'POST',
+    body: JSON.stringify(unavailability),
+    auth: 'professional',
+  }),
+  deleteProfessionalUnavailability: (id) => request(`/professional/unavailability/${id}`, {
+    method: 'DELETE',
+    auth: 'professional',
+  }),
   getAdminEarnings: (month) => {
     const query = new URLSearchParams({ month });
     return request(`/admin/earnings?${query}`, { auth: true });

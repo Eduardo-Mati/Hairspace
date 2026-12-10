@@ -222,6 +222,75 @@ export async function createAdminProfessional(req, res, next) {
   }
 }
 
+export async function patchAdminProfessional(req, res, next) {
+  try {
+    const ownerId = getUserId(req);
+    const professionalId = parseId(req.params.id);
+    const body = req.body ?? {};
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const serviceIds = Array.isArray(body.service_ids)
+      ? body.service_ids.map(parseId)
+      : null;
+    const schedules = parseSchedules(body.schedules);
+    const photoUrl = body.photo_url === null || body.photo_url === ''
+      ? null
+      : body.photo_url;
+    const description = body.description === null || body.description === ''
+      ? null
+      : body.description;
+    let validPhotoUrl = photoUrl === null;
+    if (typeof photoUrl === 'string' && photoUrl.length <= 2048) {
+      try {
+        const url = new URL(photoUrl);
+        validPhotoUrl = ['http:', 'https:'].includes(url.protocol) && Boolean(url.hostname);
+      } catch {
+        validPhotoUrl = false;
+      }
+    }
+
+    if (
+      !ownerId || !professionalId || !name || name.length > 120
+      || !validPhotoUrl
+      || (description !== null && (typeof description !== 'string' || description.trim().length > 1000))
+      || typeof body.active !== 'boolean'
+      || !Array.isArray(serviceIds) || serviceIds.length === 0
+      || serviceIds.some((id) => !id)
+      || new Set(serviceIds).size !== serviceIds.length
+      || !schedules
+    ) {
+      return res.status(400).json({ message: 'Informe os dados válidos do profissional.' });
+    }
+
+    const barbershop = await barbershopsModel.findByOwnerId(ownerId);
+    if (!barbershop) {
+      return res.status(404).json({ message: 'Barbearia não encontrada.' });
+    }
+    if (!await model.belongsToOwner(ownerId, professionalId)) {
+      return res.status(404).json({ message: 'Profissional não encontrado nesta barbearia.' });
+    }
+    if (!await model.hasServicesInBarbershop(barbershop.id, serviceIds)) {
+      return res.status(400).json({
+        message: 'Os serviços devem estar ativos e pertencer à sua barbearia.',
+      });
+    }
+    const updated = await model.updateForOwner(ownerId, professionalId, {
+      name,
+      photoUrl,
+      description: description?.trim() || null,
+      active: body.active,
+      serviceIds,
+      schedules,
+      barbershopId: barbershop.id,
+    });
+    if (!updated) {
+      return res.status(404).json({ message: 'Profissional não encontrado nesta barbearia.' });
+    }
+    res.json(updated);
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function listProfessionalBookings(req, res, next) {
   try {
     const userId = getUserId(req);
@@ -314,6 +383,87 @@ export async function patchProfessionalBooking(req, res, next) {
     }
     await notifyBookingChange(result.booking, `booking_${status}`);
     res.json(result.booking);
+  } catch (error) {
+    next(error);
+  }
+}
+
+function parseLocalDateTime(value) {
+  const match = typeof value === 'string'
+    ? /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)$/.exec(value)
+    : null;
+  if (!match || !validDate(match[1])) return null;
+  return {
+    date: match[1],
+    minutes: Number(match[2]) * 60 + Number(match[3]),
+    sql: `${match[1]} ${match[2]}:${match[3]}:00`,
+  };
+}
+
+export async function listProfessionalUnavailability(req, res, next) {
+  try {
+    const userId = getUserId(req);
+    const range = getMonthRange(req.query.month);
+    if (!userId || !range) {
+      return res.status(400).json({ message: 'Informe o mês no formato AAAA-MM.' });
+    }
+    res.json(await model.findUnavailabilityByUserAndRange(
+      userId,
+      range.start,
+      range.end,
+    ));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function createProfessionalUnavailability(req, res, next) {
+  try {
+    const userId = getUserId(req);
+    const body = req.body ?? {};
+    const startsAt = parseLocalDateTime(body.starts_at);
+    const endsAt = parseLocalDateTime(body.ends_at);
+    const reason = body.reason === undefined || body.reason === ''
+      ? null
+      : typeof body.reason === 'string' && body.reason.trim().length <= 240
+        ? body.reason.trim()
+        : undefined;
+    if (
+      !userId || !startsAt || !endsAt
+      || startsAt.sql >= endsAt.sql
+      || reason === undefined
+    ) {
+      return res.status(400).json({ message: 'Informe um intervalo e motivo válidos.' });
+    }
+    const result = await model.createUnavailabilityForUser(userId, {
+      startsAt: startsAt.sql,
+      endsAt: endsAt.sql,
+      reason,
+    });
+    if (result.reason === 'not_found') {
+      return res.status(404).json({ message: 'Perfil profissional não encontrado.' });
+    }
+    if (result.reason === 'booking_conflict') {
+      return res.status(409).json({
+        message: 'O intervalo coincide com um agendamento ativo e não pode ser bloqueado.',
+      });
+    }
+    res.status(201).json(result.unavailability);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteProfessionalUnavailability(req, res, next) {
+  try {
+    const userId = getUserId(req);
+    const unavailabilityId = parseId(req.params.id);
+    if (!userId || !unavailabilityId) {
+      return res.status(400).json({ message: 'Identificador inválido.' });
+    }
+    const deleted = await model.deleteUnavailabilityForUser(userId, unavailabilityId);
+    if (!deleted) return res.status(404).json({ message: 'Bloqueio não encontrado.' });
+    res.status(204).end();
   } catch (error) {
     next(error);
   }

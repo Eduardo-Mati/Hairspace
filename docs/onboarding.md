@@ -42,6 +42,12 @@ interativo; a senha não é exibida nem passada como argumento. O comando bloque
 destinos remotos por padrão. `--allow-remote` exige confirmação digitando o
 host e o nome do banco e só deve ser usado após autorização explícita e backup.
 
+Admins entram em `/admin` para cuidar da equipe, serviços, produtos e portfólio
+da própria unidade. A gerência geral entra em `/general-manager` para gerenciar
+unidades e associar contas de admin existentes; essa área não mostra reservas
+nem dados de clientes. Profissionais registram seus próprios bloqueios de
+disponibilidade no painel, desde que não conflitem com reservas ativas.
+
 O atendimento domiciliar depende de `OPENROUTESERVICE_API_KEY` no ambiente do
 backend. O endereço é enviado ao provedor para geocodificação e cálculo de
 rota; mantenha a chave fora do frontend e de arquivos versionados.

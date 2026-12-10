@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, Check, LogOut, Palette, Users, X } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  LogOut,
+  Palette,
+  Scissors,
+  Users,
+  X,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAdminAuth } from '../Authentication/useAdminAuth';
 import { api } from '../lib/api';
 import { formatPrice } from '../lib/format';
 import { AdminProfessionalsPanel } from './AdminProfessionalsPanel';
+import { AdminCatalogPanel } from './AdminCatalogPanel';
 import './AdminScreen.css';
 
 const STATUS_LABELS = {
@@ -322,6 +331,15 @@ export function AdminScreen() {
             <Users size={16} />
             Profissionais
           </button>
+          <button
+            type="button"
+            className={activeTab === 'catalog' ? 'admin-tabs__tab is-active' : 'admin-tabs__tab'}
+            aria-pressed={activeTab === 'catalog'}
+            onClick={() => setActiveTab('catalog')}
+          >
+            <Scissors size={16} />
+            Catálogos
+          </button>
         </nav>
 
         {shopLoading && <p className="admin-state">Carregando sua barbearia...</p>}
@@ -488,6 +506,10 @@ export function AdminScreen() {
 
         {!shopLoading && !shopError && activeTab === 'professionals' && barbershop && (
           <AdminProfessionalsPanel barbershop={barbershop} onError={handleAdminError} />
+        )}
+
+        {!shopLoading && !shopError && activeTab === 'catalog' && (
+          <AdminCatalogPanel onError={handleAdminError} />
         )}
 
         {!shopLoading && !shopError && activeTab === 'customize' && draft && (

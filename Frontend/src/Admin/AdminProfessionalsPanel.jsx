@@ -21,6 +21,8 @@ export function AdminProfessionalsPanel({ barbershop, onError }) {
   const [services, setServices] = useState([]);
   const [week, setWeek] = useState(createWeek);
   const [form, setForm] = useState({ name: '', phone: '', password: '', service_ids: [] });
+  const [editing, setEditing] = useState(null);
+  const [editDraft, setEditDraft] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -68,6 +70,94 @@ export function AdminProfessionalsPanel({ barbershop, onError }) {
       day.day_of_week === dayIndex ? { ...day, [field]: value } : day
     )));
     setError('');
+  };
+
+  const beginEdit = (person) => {
+    setEditing(person.id);
+    setEditDraft({
+      name: person.name,
+      photo_url: person.photo_url || '',
+      description: person.description || '',
+      active: person.active,
+      service_ids: person.services.map((service) => service.id),
+      schedules: person.schedules.map((schedule) => ({
+        day_of_week: schedule.day_of_week,
+        start_time: schedule.start_time,
+        end_time: schedule.end_time,
+        breaks: schedule.breaks.map((pause) => ({ ...pause })),
+      })),
+    });
+    setError('');
+    setMessage('');
+  };
+
+  const updateEditDraft = (field, value) => {
+    setEditDraft((current) => ({ ...current, [field]: value }));
+    setError('');
+    setMessage('');
+  };
+
+  const updateEditSchedule = (index, field, value) => {
+    setEditDraft((current) => ({
+      ...current,
+      schedules: current.schedules.map((schedule, scheduleIndex) => (
+        scheduleIndex === index ? { ...schedule, [field]: value } : schedule
+      )),
+    }));
+    setError('');
+  };
+
+  const updateEditBreak = (scheduleIndex, breakIndex, field, value) => {
+    setEditDraft((current) => ({
+      ...current,
+      schedules: current.schedules.map((schedule, index) => (
+        index === scheduleIndex
+          ? {
+            ...schedule,
+            breaks: schedule.breaks.map((pause, pauseIndex) => (
+              pauseIndex === breakIndex ? { ...pause, [field]: value } : pause
+            )),
+          }
+          : schedule
+      )),
+    }));
+    setError('');
+  };
+
+  const toggleEditService = (serviceId) => {
+    updateEditDraft(
+      'service_ids',
+      editDraft.service_ids.includes(serviceId)
+        ? editDraft.service_ids.filter((id) => id !== serviceId)
+        : [...editDraft.service_ids, serviceId],
+    );
+  };
+
+  const saveEdit = async (event) => {
+    event.preventDefault();
+    if (!editDraft || editDraft.service_ids.length === 0 || editDraft.schedules.length === 0) {
+      setError('Selecione ao menos um serviço e um horário de atendimento.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setMessage('');
+    try {
+      await api.updateAdminProfessional(editing, {
+        ...editDraft,
+        photo_url: editDraft.photo_url.trim() || null,
+        description: editDraft.description.trim() || null,
+      });
+      setProfessionals(await api.getAdminProfessionals());
+      setEditing(null);
+      setEditDraft(null);
+      setMessage('Perfil e disponibilidade atualizados.');
+    } catch (saveError) {
+      setError(saveError.message);
+      onError(saveError);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleSubmit = async (event) => {
@@ -263,14 +353,125 @@ export function AdminProfessionalsPanel({ barbershop, onError }) {
               <span>{person.phone}</span>
               <p>{person.services.map((service) => service.name).join(' · ') || 'Sem serviços'}</p>
             </div>
-            <span>
-              {person.schedules.map((schedule) => (
-                `${WEEKDAYS[schedule.day_of_week]} ${schedule.start_time}–${schedule.end_time}`
-              )).join(' · ') || 'Sem expediente'}
-            </span>
+            <div className="professional-list__schedule">
+              <span>
+                {person.schedules.map((schedule) => (
+                  `${WEEKDAYS[schedule.day_of_week]} ${schedule.start_time}–${schedule.end_time}`
+                )).join(' · ') || 'Sem expediente'}
+              </span>
+              <span className={person.active ? '' : 'is-inactive'}>
+                {person.active ? 'Ativo' : 'Inativo'}
+              </span>
+              <button type="button" onClick={() => beginEdit(person)}>Editar perfil e horários</button>
+            </div>
           </article>
         ))}
       </div>
+
+      {editing && editDraft && (
+        <form className="professional-edit-form" onSubmit={saveEdit}>
+          <h3>Editar {editDraft.name}</h3>
+          <label>
+            Nome
+            <input
+              value={editDraft.name}
+              maxLength={120}
+              onChange={(event) => updateEditDraft('name', event.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Foto de perfil (URL opcional)
+            <input
+              type="url"
+              value={editDraft.photo_url}
+              onChange={(event) => updateEditDraft('photo_url', event.target.value)}
+            />
+          </label>
+          <label>
+            Descrição
+            <textarea
+              value={editDraft.description}
+              maxLength={1000}
+              onChange={(event) => updateEditDraft('description', event.target.value)}
+            />
+          </label>
+          <label className="professional-edit-form__checkbox">
+            <input
+              type="checkbox"
+              checked={editDraft.active}
+              onChange={(event) => updateEditDraft('active', event.target.checked)}
+            />
+            Profissional ativo para novos agendamentos
+          </label>
+          <fieldset className="professional-form__fieldset">
+            <legend>Serviços atendidos</legend>
+            {services.map((service) => (
+              <label key={service.id}>
+                <input
+                  type="checkbox"
+                  checked={editDraft.service_ids.includes(service.id)}
+                  onChange={() => toggleEditService(service.id)}
+                />
+                {service.name}
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className="professional-form__fieldset">
+            <legend>Expedientes</legend>
+            {editDraft.schedules.map((schedule, scheduleIndex) => (
+              <div className="professional-edit-schedule" key={`${schedule.day_of_week}-${scheduleIndex}`}>
+                <select
+                  aria-label="Dia da semana"
+                  value={schedule.day_of_week}
+                  onChange={(event) => updateEditSchedule(scheduleIndex, 'day_of_week', Number(event.target.value))}
+                >
+                  {WEEKDAYS.map((day, dayIndex) => <option value={dayIndex} key={day}>{day}</option>)}
+                </select>
+                <label>Início<input type="time" step="1800" value={schedule.start_time} onChange={(event) => updateEditSchedule(scheduleIndex, 'start_time', event.target.value)} required /></label>
+                <label>Fim<input type="time" step="1800" value={schedule.end_time} onChange={(event) => updateEditSchedule(scheduleIndex, 'end_time', event.target.value)} required /></label>
+                <button type="button" onClick={() => updateEditDraft(
+                  'schedules',
+                  editDraft.schedules.filter((_, index) => index !== scheduleIndex),
+                )}>Remover expediente</button>
+                {schedule.breaks.map((pause, breakIndex) => (
+                  <div className="professional-edit-break" key={`${breakIndex}-${pause.start_time}`}>
+                    <label>Pausa início<input type="time" value={pause.start_time} onChange={(event) => updateEditBreak(scheduleIndex, breakIndex, 'start_time', event.target.value)} required /></label>
+                    <label>Pausa fim<input type="time" value={pause.end_time} onChange={(event) => updateEditBreak(scheduleIndex, breakIndex, 'end_time', event.target.value)} required /></label>
+                    <button type="button" onClick={() => updateEditSchedule(
+                      scheduleIndex,
+                      'breaks',
+                      schedule.breaks.filter((_, index) => index !== breakIndex),
+                    )}>Remover pausa</button>
+                  </div>
+                ))}
+                <button type="button" onClick={() => updateEditSchedule(
+                  scheduleIndex,
+                  'breaks',
+                  [...schedule.breaks, { start_time: '12:00', end_time: '13:00' }],
+                )}>Adicionar pausa</button>
+              </div>
+            ))}
+            <button type="button" onClick={() => updateEditDraft(
+              'schedules',
+              [...editDraft.schedules, {
+                day_of_week: 1,
+                start_time: '09:00',
+                end_time: '17:00',
+                breaks: [],
+              }],
+            )}>Adicionar expediente</button>
+          </fieldset>
+          <div className="professional-edit-form__actions">
+            <button type="submit" className="admin-save" disabled={saving}>
+              {saving ? 'Salvando...' : 'Salvar perfil'}
+            </button>
+            <button type="button" onClick={() => { setEditing(null); setEditDraft(null); }}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
     </section>
   );
 }

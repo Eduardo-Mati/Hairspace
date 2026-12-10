@@ -9,6 +9,7 @@ import { LoginScreen }        from './Authentication/Login';
 import { AdminAuthProvider } from './Authentication/AdminAuthProvider';
 import { useAdminAuth } from './Authentication/useAdminAuth';
 import { AdminScreen }        from './Admin/AdminScreen';
+import { GeneralManagerScreen } from './Admin/GeneralManagerScreen';
 import { ClientAuthProvider } from './Authentication/ClientAuthProvider';
 import { useClientAuth } from './Authentication/useClientAuth';
 import { ClientLoginScreen } from './Authentication/ClientLogin';
@@ -22,6 +23,14 @@ import { ProfessionalScreen } from './Professional/ProfessionalScreen';
 function RequireAdmin({ children }) {
   const { session } = useAdminAuth();
   if (session?.user?.role !== 'admin') {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
+}
+
+function RequireGeneralManager({ children }) {
+  const { session } = useAdminAuth();
+  if (session?.user?.role !== 'general_manager') {
     return <Navigate to="/login" replace />;
   }
   return children;
@@ -63,6 +72,10 @@ export default function App() {
               <Route
                 path="/admin"
                 element={<RequireAdmin><AdminScreen /></RequireAdmin>}
+              />
+              <Route
+                path="/general-manager"
+                element={<RequireGeneralManager><GeneralManagerScreen /></RequireGeneralManager>}
               />
               <Route path="/professional/login" element={<ProfessionalLoginScreen />} />
               <Route
